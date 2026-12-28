@@ -1,0 +1,821 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="description" content="Gra 2048 — łącz równe płytki i zdobądź 2048. Sterowanie strzałkami, WASD lub przesunięciem palcem.">
+<title>2048 — kukamami</title>
+<style>
+  :root {
+    --bg: #141210;
+    --panel: #221e1a;
+    --board-bg: #332c26;
+    --cell-bg: rgba(238, 228, 218, 0.10);
+    --text: #f4ede4;
+    --muted: #b8aa99;
+    --accent: #edc22e;
+    --button-bg: #8f7a66;
+    --button-bg-hover: #a68d75;
+    --radius: 12px;
+  }
+
+  * { box-sizing: border-box; }
+
+  html, body { margin: 0; padding: 0; }
+
+  body {
+    min-height: 100vh;
+    background: radial-gradient(1200px 700px at 50% -10%, #2b241d 0%, var(--bg) 60%);
+    color: var(--text);
+    font-family: "Segoe UI", system-ui, -apple-system, Roboto, "Helvetica Neue", Arial, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .container {
+    width: min(94vw, 520px);
+    margin: 0 auto;
+    padding: 18px 0 36px;
+  }
+
+  .topbar { margin-bottom: 10px; }
+
+  .menu-link {
+    display: inline-block;
+    color: var(--muted);
+    text-decoration: none;
+    font-size: 1rem;
+    font-weight: 600;
+    padding: 6px 2px;
+  }
+  .menu-link:hover, .menu-link:focus-visible { color: var(--accent); }
+  .menu-link:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
+
+  .header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 14px;
+    flex-wrap: wrap;
+  }
+
+  h1 {
+    margin: 0;
+    font-size: clamp(3rem, 14vw, 4.6rem);
+    line-height: 1;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    color: var(--text);
+  }
+
+  .scores { display: flex; gap: 8px; }
+
+  .score-box {
+    position: relative;
+    min-width: 92px;
+    background: var(--panel);
+    border: 1px solid rgba(244, 237, 228, 0.08);
+    border-radius: 8px;
+    padding: 8px 14px 10px;
+    text-align: center;
+  }
+  .score-box .label {
+    display: block;
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .score-box .value {
+    display: block;
+    font-size: 1.55rem;
+    font-weight: 800;
+    line-height: 1.15;
+    font-variant-numeric: tabular-nums;
+  }
+  .score-gain {
+    position: absolute;
+    left: 50%;
+    top: 2px;
+    transform: translateX(-50%);
+    color: var(--accent);
+    font-weight: 800;
+    font-size: 1rem;
+    opacity: 0;
+    pointer-events: none;
+    white-space: nowrap;
+  }
+  .score-gain.show { animation: score-rise 700ms ease-out forwards; }
+  @keyframes score-rise {
+    0% { opacity: 0; transform: translate(-50%, 8px); }
+    25% { opacity: 1; }
+    100% { opacity: 0; transform: translate(-50%, -22px); }
+  }
+
+  .subrow {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin: 14px 0 16px;
+  }
+  .tagline { margin: 0; color: var(--muted); font-size: 1rem; }
+  .tagline strong { color: var(--text); }
+
+  .buttons { display: flex; gap: 8px; flex-wrap: wrap; }
+
+  button {
+    font: inherit;
+    font-weight: 700;
+    color: #f9f6f2;
+    background: var(--button-bg);
+    border: none;
+    border-radius: 8px;
+    padding: 10px 18px;
+    cursor: pointer;
+    transition: background-color 120ms ease, transform 80ms ease, opacity 120ms ease;
+    -webkit-tap-highlight-color: transparent;
+  }
+  button:hover:not(:disabled) { background: var(--button-bg-hover); }
+  button:active:not(:disabled) { transform: scale(0.97); }
+  button:disabled { opacity: 0.45; cursor: not-allowed; }
+  button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+  .board-wrap {
+    position: relative;
+    container-type: inline-size;
+  }
+
+  .board {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: clamp(8px, 2.6vw, 14px);
+    background: var(--board-bg);
+    border-radius: var(--radius);
+    padding: clamp(8px, 2.6vw, 14px);
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+    box-shadow: 0 18px 44px rgba(0, 0, 0, 0.45);
+  }
+
+  .tile {
+    aspect-ratio: 1 / 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 8px;
+    background: var(--cell-bg);
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+    line-height: 1;
+    color: #776e65;
+    font-size: clamp(1.7rem, 11vw, 3.1rem);
+    font-size: 11cqw;
+  }
+  .tile.digits-3 { font-size: clamp(1.45rem, 9vw, 2.55rem); font-size: 9cqw; }
+  .tile.digits-4 { font-size: clamp(1.15rem, 7.2vw, 2.05rem); font-size: 7.2cqw; }
+  .tile.digits-5 { font-size: clamp(0.95rem, 5.8vw, 1.65rem); font-size: 5.8cqw; }
+
+  /* Klasyczne kolory płytek 2048 */
+  .tile-2    { background: #eee4da; color: #776e65; }
+  .tile-4    { background: #ede0c8; color: #776e65; }
+  .tile-8    { background: #f2b179; color: #f9f6f2; }
+  .tile-16   { background: #f59563; color: #f9f6f2; }
+  .tile-32   { background: #f67c5f; color: #f9f6f2; }
+  .tile-64   { background: #f65e3b; color: #f9f6f2; }
+  .tile-128  { background: #edcf72; color: #f9f6f2; box-shadow: 0 0 18px rgba(237, 207, 114, 0.35); }
+  .tile-256  { background: #edcc61; color: #f9f6f2; box-shadow: 0 0 20px rgba(237, 204, 97, 0.4); }
+  .tile-512  { background: #edc850; color: #f9f6f2; box-shadow: 0 0 24px rgba(237, 200, 80, 0.45); }
+  .tile-1024 { background: #edc53f; color: #f9f6f2; box-shadow: 0 0 28px rgba(237, 197, 63, 0.5); }
+  .tile-2048 { background: #edc22e; color: #f9f6f2; box-shadow: 0 0 34px rgba(237, 194, 46, 0.6); }
+  .tile-super { background: #3c3a32; color: #f9f6f2; box-shadow: 0 0 30px rgba(237, 194, 46, 0.35); }
+
+  .tile-new { animation: tile-appear 180ms ease-out; }
+  @keyframes tile-appear {
+    0% { transform: scale(0.4); opacity: 0; }
+    100% { transform: scale(1); opacity: 1; }
+  }
+
+  .tile-merged { animation: tile-merge 200ms ease-out; z-index: 2; }
+  @keyframes tile-merge {
+    0% { transform: scale(1); }
+    45% { transform: scale(1.18); }
+    100% { transform: scale(1); }
+  }
+
+  .overlay {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    text-align: center;
+    padding: 24px;
+    border-radius: var(--radius);
+    background: rgba(20, 18, 16, 0.72);
+    backdrop-filter: blur(2px);
+    animation: overlay-fade 250ms ease-out;
+    z-index: 5;
+  }
+  .overlay[hidden] { display: none; }
+  @keyframes overlay-fade {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+  .overlay h2 {
+    margin: 0;
+    font-size: clamp(1.9rem, 8vw, 2.7rem);
+    font-weight: 800;
+  }
+  .overlay p { margin: 0; color: var(--muted); font-size: 1.05rem; }
+  .overlay .buttons { justify-content: center; margin-top: 6px; }
+
+  .instructions {
+    margin-top: 18px;
+    color: var(--muted);
+    font-size: 0.98rem;
+    line-height: 1.55;
+  }
+  .instructions strong { color: var(--text); }
+  .instructions p { margin: 0 0 6px; }
+
+  .sr-only {
+    position: absolute;
+    width: 1px; height: 1px;
+    padding: 0; margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .tile-new, .tile-merged, .overlay, .score-gain.show { animation: none; }
+    button { transition: none; }
+  }
+</style>
+</head>
+<body>
+  <main class="container">
+    <nav class="topbar">
+      <a class="menu-link" href="index.html">← kukamami</a>
+    </nav>
+
+    <div class="header">
+      <h1>2048</h1>
+      <div class="scores">
+        <div class="score-box">
+          <span class="label">Punkty</span>
+          <span class="value" id="score">0</span>
+          <span class="score-gain" id="score-gain" aria-hidden="true"></span>
+        </div>
+        <div class="score-box">
+          <span class="label">Rekord</span>
+          <span class="value" id="record">0</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="subrow">
+      <p class="tagline">Łącz równe płytki i zdobądź <strong>2048</strong>!</p>
+      <div class="buttons">
+        <button type="button" id="undo-btn">Cofnij</button>
+        <button type="button" id="new-game-btn">Nowa gra</button>
+      </div>
+    </div>
+
+    <div class="board-wrap">
+      <div class="board" id="board" role="grid" aria-label="Plansza gry 2048, 4 na 4"></div>
+      <div class="overlay" id="overlay" hidden>
+        <h2 id="overlay-title"></h2>
+        <p id="overlay-text"></p>
+        <div class="buttons">
+          <button type="button" id="continue-btn" hidden>Graj dalej</button>
+          <button type="button" id="overlay-undo-btn" hidden>Cofnij ruch</button>
+          <button type="button" id="overlay-new-btn">Nowa gra</button>
+        </div>
+      </div>
+    </div>
+
+    <section class="instructions">
+      <p><strong>Jak grać:</strong> przesuwaj płytki strzałkami, klawiszami <strong>WASD</strong> albo przesunięciem palcem po planszy. Gdy dwie płytki o tej samej liczbie się spotkają, łączą się w jedną o sumie wartości.</p>
+      <p>Po każdym skutecznym ruchu pojawia się nowa płytka 2 lub 4. Gra kończy się, gdy plansza jest pełna i nie ma już możliwych połączeń.</p>
+    </section>
+
+    <p class="sr-only" id="live-message" aria-live="polite"></p>
+  </main>
+
+<script>
+// LOGIC-START
+'use strict';
+
+// Czysta logika gry 2048 — bez odwołań do interfejsu ani zapisu przeglądarki.
+// Plansza to tablica 4×4 liczb; 0 oznacza puste pole.
+
+const BOARD_SIZE = 4;
+const WIN_TILE = 2048;
+
+function emptyBoard() {
+  const board = [];
+  for (let row = 0; row < BOARD_SIZE; row++) {
+    board.push([0, 0, 0, 0]);
+  }
+  return board;
+}
+
+function cloneBoard(board) {
+  return board.map(function (row) { return row.slice(); });
+}
+
+function boardsEqual(a, b) {
+  for (let row = 0; row < BOARD_SIZE; row++) {
+    for (let col = 0; col < BOARD_SIZE; col++) {
+      if (a[row][col] !== b[row][col]) return false;
+    }
+  }
+  return true;
+}
+
+// Przesuwa jedną linię w lewo i łączy równe sąsiadujące płytki.
+// Każda płytka może połączyć się najwyżej raz w jednym ruchu,
+// np. [2, 2, 4, 0] -> [4, 4, 0, 0] (nie [8, 0, 0, 0]).
+// Zwraca { line, gained, mergedIndexes } — indeksy w wynikowej linii,
+// na których doszło do połączenia.
+function slideLine(line) {
+  const tiles = line.filter(function (value) { return value !== 0; });
+  const result = [];
+  const mergedIndexes = [];
+  let gained = 0;
+
+  for (let i = 0; i < tiles.length; i++) {
+    if (i + 1 < tiles.length && tiles[i] === tiles[i + 1]) {
+      const merged = tiles[i] * 2;
+      mergedIndexes.push(result.length);
+      result.push(merged);
+      gained += merged;
+      i++; // druga płytka została zużyta — nie łączy się ponownie
+    } else {
+      result.push(tiles[i]);
+    }
+  }
+  while (result.length < BOARD_SIZE) result.push(0);
+
+  return { line: result, gained: gained, mergedIndexes: mergedIndexes };
+}
+
+// Wykonuje ruch na planszy w kierunku 'left' | 'right' | 'up' | 'down'.
+// Nie dokłada nowej płytki. Zwraca { board, gained, moved, mergedCells },
+// gdzie mergedCells to lista { row, col } pól po połączeniach.
+function moveBoard(board, direction) {
+  const next = emptyBoard();
+  const mergedCells = [];
+  let gained = 0;
+  const reversed = direction === 'right' || direction === 'down';
+  const vertical = direction === 'up' || direction === 'down';
+
+  for (let i = 0; i < BOARD_SIZE; i++) {
+    let line;
+    if (vertical) {
+      line = board.map(function (row) { return row[i]; });
+    } else {
+      line = board[i].slice();
+    }
+    if (reversed) line.reverse();
+
+    const slid = slideLine(line);
+    gained += slid.gained;
+
+    const outLine = reversed ? slid.line.slice().reverse() : slid.line;
+    for (let j = 0; j < BOARD_SIZE; j++) {
+      if (vertical) next[j][i] = outLine[j];
+      else next[i][j] = outLine[j];
+    }
+    slid.mergedIndexes.forEach(function (pos) {
+      const q = reversed ? BOARD_SIZE - 1 - pos : pos;
+      mergedCells.push(vertical ? { row: q, col: i } : { row: i, col: q });
+    });
+  }
+
+  return {
+    board: next,
+    gained: gained,
+    moved: !boardsEqual(board, next),
+    mergedCells: mergedCells
+  };
+}
+
+function emptyCells(board) {
+  const cells = [];
+  for (let row = 0; row < BOARD_SIZE; row++) {
+    for (let col = 0; col < BOARD_SIZE; col++) {
+      if (board[row][col] === 0) cells.push({ row: row, col: col });
+    }
+  }
+  return cells;
+}
+
+// Wartość nowej płytki: 2 z prawdopodobieństwem 90%, 4 — 10%.
+function randomTileValue(rng) {
+  return rng() < 0.9 ? 2 : 4;
+}
+
+// Dokłada losową płytkę (2 lub 4) na losowym wolnym polu.
+// Zwraca { board, added } — added to { row, col, value } albo null,
+// gdy plansza jest pełna. Plansza wejściowa nie jest modyfikowana.
+function addRandomTile(board, rng) {
+  const random = rng || Math.random;
+  const cells = emptyCells(board);
+  const next = cloneBoard(board);
+  if (cells.length === 0) return { board: next, added: null };
+
+  const index = Math.min(cells.length - 1, Math.floor(random() * cells.length));
+  const cell = cells[index];
+  const value = randomTileValue(random);
+  next[cell.row][cell.col] = value;
+  return { board: next, added: { row: cell.row, col: cell.col, value: value } };
+}
+
+function hasTile(board, target) {
+  const wanted = target || WIN_TILE;
+  for (let row = 0; row < BOARD_SIZE; row++) {
+    for (let col = 0; col < BOARD_SIZE; col++) {
+      if (board[row][col] >= wanted) return true;
+    }
+  }
+  return false;
+}
+
+// Czy istnieje jakikolwiek ruch: wolne pole albo sąsiadujące równe płytki.
+function canMove(board) {
+  for (let row = 0; row < BOARD_SIZE; row++) {
+    for (let col = 0; col < BOARD_SIZE; col++) {
+      const value = board[row][col];
+      if (value === 0) return true;
+      if (col + 1 < BOARD_SIZE && board[row][col + 1] === value) return true;
+      if (row + 1 < BOARD_SIZE && board[row + 1][col] === value) return true;
+    }
+  }
+  return false;
+}
+
+function isGameOver(board) {
+  return !canMove(board);
+}
+
+function snapshotState(state) {
+  return {
+    board: cloneBoard(state.board),
+    score: state.score,
+    won: Boolean(state.won),
+    keepPlaying: Boolean(state.keepPlaying),
+    over: Boolean(state.over)
+  };
+}
+
+function createInitialState(rng) {
+  let board = emptyBoard();
+  board = addRandomTile(board, rng).board;
+  board = addRandomTile(board, rng).board;
+  return {
+    board: board,
+    score: 0,
+    won: false,
+    keepPlaying: false,
+    over: false,
+    previous: null
+  };
+}
+
+// Pełen ruch gracza: przesunięcie + (tylko po skutecznym ruchu) nowa płytka.
+// Zwraca { state, moved, gained, added, mergedCells, justWon }.
+// Stan wejściowy nie jest modyfikowany; przy ruchu bez zmiany planszy
+// zwracany jest ten sam stan, bez dokładania płytki.
+function applyMove(state, direction, rng) {
+  if (state.over) {
+    return { state: state, moved: false, gained: 0, added: null, mergedCells: [], justWon: false };
+  }
+
+  const result = moveBoard(state.board, direction);
+  if (!result.moved) {
+    return { state: state, moved: false, gained: 0, added: null, mergedCells: [], justWon: false };
+  }
+
+  const withTile = addRandomTile(result.board, rng);
+  const won = Boolean(state.won) || hasTile(withTile.board, WIN_TILE);
+  const nextState = {
+    board: withTile.board,
+    score: state.score + result.gained,
+    won: won,
+    keepPlaying: Boolean(state.keepPlaying),
+    over: isGameOver(withTile.board),
+    previous: snapshotState(state)
+  };
+
+  return {
+    state: nextState,
+    moved: true,
+    gained: result.gained,
+    added: withTile.added,
+    mergedCells: result.mergedCells,
+    justWon: won && !state.won
+  };
+}
+
+// Cofnięcie ostatniego ruchu. Zwraca { state, undone }.
+function undoMove(state) {
+  if (!state.previous) return { state: state, undone: false };
+  const restored = snapshotState(state.previous);
+  restored.previous = null;
+  return { state: restored, undone: true };
+}
+
+function isValidBoard(board) {
+  if (!Array.isArray(board) || board.length !== BOARD_SIZE) return false;
+  for (let row = 0; row < BOARD_SIZE; row++) {
+    if (!Array.isArray(board[row]) || board[row].length !== BOARD_SIZE) return false;
+    for (let col = 0; col < BOARD_SIZE; col++) {
+      const value = board[row][col];
+      if (!Number.isInteger(value) || value < 0) return false;
+      // Płytka to 0 albo potęga dwójki od 2 wzwyż.
+      if (value !== 0 && (value < 2 || (value & (value - 1)) !== 0)) return false;
+    }
+  }
+  return true;
+}
+
+function sanitizeSnapshot(raw) {
+  if (!raw || typeof raw !== 'object' || !isValidBoard(raw.board)) return null;
+  if (!Number.isInteger(raw.score) || raw.score < 0) return null;
+  const board = cloneBoard(raw.board);
+  const won = Boolean(raw.won) || hasTile(board, WIN_TILE);
+  return {
+    board: board,
+    score: raw.score,
+    won: won,
+    // Płytka większa niż 2048 oznacza, że gracz już gra dalej po wygranej.
+    keepPlaying: Boolean(raw.keepPlaying) || hasTile(board, WIN_TILE * 2),
+    over: isGameOver(board)
+  };
+}
+
+// Waliduje wczytany, zapisany wcześniej stan. Zwraca poprawny stan albo null.
+function sanitizeState(raw) {
+  const base = sanitizeSnapshot(raw);
+  if (!base) return null;
+  base.previous = raw.previous ? sanitizeSnapshot(raw.previous) : null;
+  return base;
+}
+// LOGIC-END
+
+// ---------- Interfejs (DOM) ----------
+
+const STORAGE_STATE_KEY = 'gry-2048-stan';
+const STORAGE_RECORD_KEY = 'gry-2048-rekord';
+
+const boardEl = document.getElementById('board');
+const scoreEl = document.getElementById('score');
+const recordEl = document.getElementById('record');
+const scoreGainEl = document.getElementById('score-gain');
+const undoBtn = document.getElementById('undo-btn');
+const newGameBtn = document.getElementById('new-game-btn');
+const overlayEl = document.getElementById('overlay');
+const overlayTitleEl = document.getElementById('overlay-title');
+const overlayTextEl = document.getElementById('overlay-text');
+const continueBtn = document.getElementById('continue-btn');
+const overlayUndoBtn = document.getElementById('overlay-undo-btn');
+const overlayNewBtn = document.getElementById('overlay-new-btn');
+const liveMessageEl = document.getElementById('live-message');
+
+let state = null;
+let record = 0;
+let lastAdded = null;      // { row, col } nowej płytki — do animacji pojawiania
+let lastMerged = new Set(); // klucze "row,col" połączeń — do animacji łączenia
+
+function loadRecord() {
+  try {
+    const raw = localStorage.getItem(STORAGE_RECORD_KEY);
+    const value = raw === null ? 0 : Number(raw);
+    return Number.isFinite(value) && value > 0 ? Math.floor(value) : 0;
+  } catch (err) {
+    return 0;
+  }
+}
+
+function loadState() {
+  try {
+    const raw = localStorage.getItem(STORAGE_STATE_KEY);
+    if (!raw) return null;
+    return sanitizeState(JSON.parse(raw));
+  } catch (err) {
+    return null;
+  }
+}
+
+function save() {
+  if (state.score > record) record = state.score;
+  try {
+    localStorage.setItem(STORAGE_STATE_KEY, JSON.stringify(state));
+    localStorage.setItem(STORAGE_RECORD_KEY, String(record));
+  } catch (err) {
+    // Brak dostępu do localStorage (np. tryb prywatny) — gra działa dalej bez zapisu.
+  }
+}
+
+function announce(message) {
+  liveMessageEl.textContent = message;
+}
+
+function tileClass(value) {
+  if (value === 0) return 'tile';
+  const digits = String(value).length;
+  const colorClass = value <= 2048 ? 'tile-' + value : 'tile-super';
+  return 'tile ' + colorClass + ' digits-' + Math.min(digits, 5);
+}
+
+function render() {
+  boardEl.innerHTML = '';
+  for (let row = 0; row < BOARD_SIZE; row++) {
+    for (let col = 0; col < BOARD_SIZE; col++) {
+      const value = state.board[row][col];
+      const tile = document.createElement('div');
+      tile.className = tileClass(value);
+      tile.setAttribute('role', 'gridcell');
+      if (value !== 0) {
+        tile.textContent = String(value);
+        tile.setAttribute('aria-label', 'Płytka ' + value);
+        if (lastAdded && lastAdded.row === row && lastAdded.col === col) {
+          tile.classList.add('tile-new');
+        } else if (lastMerged.has(row + ',' + col)) {
+          tile.classList.add('tile-merged');
+        }
+      } else {
+        tile.setAttribute('aria-label', 'Puste pole');
+      }
+      boardEl.appendChild(tile);
+    }
+  }
+
+  scoreEl.textContent = String(state.score);
+  recordEl.textContent = String(record);
+  undoBtn.disabled = !state.previous;
+
+  const showWin = state.won && !state.keepPlaying && !state.over;
+  const showOver = state.over;
+  if (showOver) {
+    overlayTitleEl.textContent = 'Koniec gry';
+    overlayTextEl.textContent = state.won
+      ? 'Zdobyto 2048! Wynik końcowy: ' + state.score + ' pkt.'
+      : 'Brak możliwych ruchów. Wynik końcowy: ' + state.score + ' pkt.';
+    continueBtn.hidden = true;
+    overlayUndoBtn.hidden = !state.previous;
+    overlayEl.hidden = false;
+  } else if (showWin) {
+    overlayTitleEl.textContent = 'Brawo! Masz 2048 🎉';
+    overlayTextEl.textContent = 'Możesz grać dalej i celować w jeszcze wyższe płytki.';
+    continueBtn.hidden = false;
+    overlayUndoBtn.hidden = !state.previous;
+    overlayEl.hidden = false;
+  } else {
+    overlayEl.hidden = true;
+  }
+}
+
+function showScoreGain(gained) {
+  if (gained <= 0) return;
+  scoreGainEl.textContent = '+' + gained;
+  scoreGainEl.classList.remove('show');
+  // Restart animacji przy kolejnych ruchach.
+  void scoreGainEl.offsetWidth;
+  scoreGainEl.classList.add('show');
+}
+
+function doMove(direction) {
+  if (state.over) return;
+  if (state.won && !state.keepPlaying) return; // czekamy na decyzję „Graj dalej”
+
+  const result = applyMove(state, direction);
+  if (!result.moved) return;
+
+  state = result.state;
+  lastAdded = result.added ? { row: result.added.row, col: result.added.col } : null;
+  lastMerged = new Set(result.mergedCells.map(function (cell) {
+    return cell.row + ',' + cell.col;
+  }));
+
+  save();
+  render();
+  showScoreGain(result.gained);
+
+  if (result.justWon && !state.over) {
+    announce('Brawo! Osiągnięto płytkę 2048. Możesz grać dalej.');
+  } else if (state.over) {
+    announce('Koniec gry. Wynik końcowy: ' + state.score + ' punktów.');
+  }
+}
+
+function newGame() {
+  state = createInitialState();
+  lastAdded = null;
+  lastMerged = new Set();
+  save();
+  render();
+  announce('Nowa gra. Powodzenia!');
+}
+
+function undo() {
+  const result = undoMove(state);
+  if (!result.undone) return;
+  state = result.state;
+  lastAdded = null;
+  lastMerged = new Set();
+  save();
+  render();
+  announce('Cofnięto ostatni ruch.');
+}
+
+function continuePlaying() {
+  state.keepPlaying = true;
+  save();
+  render();
+  announce('Grasz dalej. Powodzenia!');
+}
+
+newGameBtn.addEventListener('click', newGame);
+overlayNewBtn.addEventListener('click', newGame);
+undoBtn.addEventListener('click', undo);
+overlayUndoBtn.addEventListener('click', undo);
+continueBtn.addEventListener('click', continuePlaying);
+
+const KEY_DIRECTIONS = {
+  ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down',
+  a: 'left', d: 'right', w: 'up', s: 'down',
+  A: 'left', D: 'right', W: 'up', S: 'down'
+};
+
+document.addEventListener('keydown', function (event) {
+  const direction = KEY_DIRECTIONS[event.key];
+  if (!direction) return;
+  if (event.key.indexOf('Arrow') === 0) event.preventDefault();
+  doMove(direction);
+});
+
+// Gest przesunięcia (swipe) na ekranie dotykowym.
+let touchStartX = null;
+let touchStartY = null;
+const SWIPE_THRESHOLD = 24;
+
+function directionFromDelta(dx, dy) {
+  if (Math.max(Math.abs(dx), Math.abs(dy)) < SWIPE_THRESHOLD) return null;
+  if (Math.abs(dx) > Math.abs(dy)) return dx > 0 ? 'right' : 'left';
+  return dy > 0 ? 'down' : 'up';
+}
+
+boardEl.addEventListener('touchstart', function (event) {
+  const touch = event.changedTouches[0];
+  touchStartX = touch.clientX;
+  touchStartY = touch.clientY;
+}, { passive: true });
+
+boardEl.addEventListener('touchmove', function (event) {
+  event.preventDefault(); // plansza nie przewija strony podczas gestu
+}, { passive: false });
+
+boardEl.addEventListener('touchend', function (event) {
+  if (touchStartX === null) return;
+  const touch = event.changedTouches[0];
+  const direction = directionFromDelta(touch.clientX - touchStartX, touch.clientY - touchStartY);
+  touchStartX = null;
+  touchStartY = null;
+  if (direction) doMove(direction);
+}, { passive: true });
+
+// Przeciąganie myszą (dodatkowo, dla wygody na komputerze).
+let mouseStartX = null;
+let mouseStartY = null;
+
+boardEl.addEventListener('pointerdown', function (event) {
+  if (event.pointerType !== 'mouse') return;
+  mouseStartX = event.clientX;
+  mouseStartY = event.clientY;
+});
+
+boardEl.addEventListener('pointerup', function (event) {
+  if (event.pointerType !== 'mouse' || mouseStartX === null) return;
+  const direction = directionFromDelta(event.clientX - mouseStartX, event.clientY - mouseStartY);
+  mouseStartX = null;
+  mouseStartY = null;
+  if (direction) doMove(direction);
+});
+
+// Start: wczytaj zapisany stan i rekord albo rozpocznij nową grę.
+record = loadRecord();
+state = loadState() || createInitialState();
+save();
+render();
+</script>
+</body>
+</html>

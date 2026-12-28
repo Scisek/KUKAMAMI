@@ -1,0 +1,767 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Kulki — kukamami</title>
+<style>
+  :root{
+    --bg:#16202e;
+    --card:#1e2c3f;
+    --card-2:#243650;
+    --text:#eef4fb;
+    --muted:#a9bcd2;
+    --accent:#f5b83d;
+    --accent-dark:#8a5a00;
+    --line:#33465f;
+    --danger:#ff7a72;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html{color-scheme:dark}
+  body{
+    margin:0;
+    min-height:100vh;
+    background:radial-gradient(900px 520px at 50% -120px,#27405f 0,var(--bg) 58%);
+    color:var(--text);
+    font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
+    touch-action:manipulation;
+  }
+  .wrap{max-width:640px;margin:0 auto;padding:14px 14px 34px}
+  .topbar{display:flex;align-items:center;justify-content:space-between;gap:12px}
+  .menu-link{
+    color:var(--text);text-decoration:none;font-weight:650;
+    background:var(--card);border:1px solid var(--line);border-radius:999px;
+    padding:9px 15px;display:inline-block;
+  }
+  .menu-link:active{transform:scale(.97)}
+  header{text-align:center;margin:16px 0 14px}
+  h1{margin:0;font-size:clamp(2rem,9vw,3rem);letter-spacing:.01em}
+  .subtitle{margin:6px 0 0;color:var(--muted);font-size:.98rem;line-height:1.45}
+  .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:9px;margin:14px 0}
+  .stat{
+    background:var(--card);border:1px solid var(--line);border-radius:16px;
+    padding:10px 6px 9px;text-align:center;min-height:74px;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;
+  }
+  .stat .label{font-size:.72rem;text-transform:uppercase;letter-spacing:.09em;color:var(--muted);font-weight:700}
+  .stat .value{font-size:1.45rem;font-weight:800;line-height:1.1;font-variant-numeric:tabular-nums}
+  .next-balls{display:flex;gap:5px;align-items:center;justify-content:center;min-height:30px}
+  .controls{display:flex;gap:9px;margin:0 0 12px}
+  button{font:inherit}
+  .btn{
+    flex:1;border-radius:14px;border:1px solid var(--line);cursor:pointer;
+    padding:13px 10px;font-weight:750;font-size:1rem;
+    background:var(--card-2);color:var(--text);
+  }
+  .btn.primary{background:var(--accent);border-color:var(--accent);color:#241a02}
+  .btn:active:not(:disabled){transform:scale(.98)}
+  .btn:disabled{opacity:.42;cursor:default}
+  .btn:focus-visible,.menu-link:focus-visible,.cell:focus-visible{outline:3px solid #7cc4ff;outline-offset:2px}
+  .board-card{
+    background:var(--card);border:1px solid var(--line);border-radius:22px;
+    padding:clamp(8px,2.4vw,14px);
+    box-shadow:0 18px 44px rgba(0,0,0,.32);
+  }
+  .board-wrap{position:relative}
+  .board{
+    display:grid;grid-template-columns:repeat(9,1fr);
+    gap:clamp(3px,1.1vw,6px);
+    width:min(100%,560px);margin:0 auto;
+  }
+  .cell{
+    position:relative;aspect-ratio:1/1;border:0;border-radius:18%;padding:0;cursor:pointer;
+    background:#22334d;display:grid;place-items:center;color:var(--text);
+  }
+  .cell.alt{background:#1d2c43}
+  .cell.reachable::after{
+    content:"";width:16%;height:16%;border-radius:50%;
+    background:rgba(238,244,251,.30);
+  }
+  .cell.path{background:#3d587d}
+  .cell.selected{box-shadow:inset 0 0 0 3px var(--accent)}
+  .ball{
+    width:84%;aspect-ratio:1/1;border-radius:50%;display:grid;place-items:center;
+    font-size:clamp(.62rem,3.4vw,1.05rem);line-height:1;color:rgba(255,255,255,.78);
+    text-shadow:0 1px 2px rgba(0,0,0,.45);
+    box-shadow:inset -5px -7px 10px rgba(0,0,0,.34),inset 4px 5px 8px rgba(255,255,255,.28),0 3px 6px rgba(0,0,0,.38);
+    pointer-events:none;user-select:none;
+  }
+  .ball.c0{background:radial-gradient(circle at 32% 27%,#ffd3cf 0,#ff7a6e 34%,#d92d20 68%,#8f160d 100%)}
+  .ball.c1{background:radial-gradient(circle at 32% 27%,#d3e7ff 0,#6db1ff 34%,#2470e0 68%,#123f85 100%)}
+  .ball.c2{background:radial-gradient(circle at 32% 27%,#d2ffd9 0,#62dd82 34%,#1d9e49 68%,#0d5c28 100%)}
+  .ball.c3{background:radial-gradient(circle at 32% 27%,#fff6c9 0,#ffe066 34%,#eab308 68%,#8a6503 100%);color:rgba(80,55,0,.62);text-shadow:none}
+  .ball.c4{background:radial-gradient(circle at 32% 27%,#f0dcff 0,#c084fc 34%,#9333ea 68%,#581c87 100%)}
+  .ball.c5{background:radial-gradient(circle at 32% 27%,#ffe3c2 0,#ffb066 34%,#f97316 68%,#9a3d05 100%)}
+  .ball.c6{background:radial-gradient(circle at 32% 27%,#c9fff4 0,#4fe0c3 34%,#0ea58a 68%,#065f4e 100%)}
+  .ball.mini{width:27px;height:27px;font-size:.72rem;flex:0 0 auto}
+  .cell.selected .ball{animation:bounce .55s ease-in-out infinite alternate}
+  .ball.pop{animation:pop .38s ease-out}
+  .flash{
+    width:82%;aspect-ratio:1/1;border-radius:50%;pointer-events:none;
+    border:3px solid var(--accent);animation:flash .55s ease-out forwards;
+  }
+  @keyframes bounce{from{transform:translateY(0) scale(1)}to{transform:translateY(-9%) scale(1.06)}}
+  @keyframes pop{0%{transform:scale(.1)}65%{transform:scale(1.16)}100%{transform:scale(1)}}
+  @keyframes flash{0%{transform:scale(.45);opacity:1}100%{transform:scale(1.12);opacity:0}}
+  @keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+  .board-card.shake{animation:shake .28s ease-in-out 2}
+  .message{
+    min-height:1.5em;text-align:center;color:var(--muted);
+    margin:12px 4px 2px;font-size:.98rem;line-height:1.45;
+  }
+  .message strong{color:var(--accent)}
+  .overlay{
+    position:absolute;inset:0;display:none;place-items:center;padding:18px;
+    background:rgba(10,17,27,.68);backdrop-filter:blur(3px);border-radius:16px;z-index:3;
+  }
+  .overlay.show{display:grid}
+  .overlay-box{
+    background:var(--card);border:1px solid var(--line);border-radius:20px;
+    padding:24px 22px;text-align:center;max-width:340px;width:100%;
+    box-shadow:0 20px 50px rgba(0,0,0,.45);
+  }
+  .overlay-box h2{margin:0 0 8px;font-size:1.7rem}
+  .overlay-box p{margin:6px 0;color:var(--muted);line-height:1.5}
+  .overlay-box .final{font-size:1.25rem;color:var(--text);font-weight:800}
+  .overlay-box .btn{width:100%;margin-top:14px}
+  .help{
+    background:var(--card);border:1px solid var(--line);border-radius:18px;
+    padding:16px 18px;margin-top:14px;color:var(--muted);line-height:1.55;font-size:.95rem;
+  }
+  .help h2{color:var(--text);font-size:1.05rem;margin:0 0 8px}
+  .help ul{margin:0;padding-left:1.15em}
+  .help li{margin:5px 0}
+  .help b{color:var(--text)}
+  @media (max-width:520px){
+    .stats{grid-template-columns:repeat(2,1fr)}
+    .stat{min-height:66px}
+  }
+  @media (prefers-reduced-motion:reduce){
+    .cell.selected .ball,.ball.pop,.flash,.board-card.shake{animation:none}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="topbar">
+    <a class="menu-link" href="index.html">← kukamami</a>
+  </div>
+
+  <header>
+    <h1>🔴 Kulki</h1>
+    <p class="subtitle">Układaj linie z co najmniej pięciu kulek tego samego koloru.</p>
+  </header>
+
+  <section class="stats" aria-label="Stan gry">
+    <div class="stat"><span class="label">Punkty</span><span class="value" id="score">0</span></div>
+    <div class="stat"><span class="label">Rekord</span><span class="value" id="record">0</span></div>
+    <div class="stat"><span class="label">Następne</span><span class="next-balls" id="nextBalls" aria-label="Następne kulki"></span></div>
+    <div class="stat"><span class="label">Wolne pola</span><span class="value" id="freeCells">81</span></div>
+  </section>
+
+  <div class="controls">
+    <button class="btn primary" id="btnNew" type="button">Nowa gra</button>
+    <button class="btn" id="btnUndo" type="button">↩ Cofnij ruch</button>
+  </div>
+
+  <main class="board-card" id="boardCard">
+    <div class="board-wrap">
+      <div class="board" id="board" role="grid" aria-label="Plansza 9 na 9"></div>
+      <div class="overlay" id="gameOverOverlay">
+        <div class="overlay-box" role="dialog" aria-labelledby="gameOverTitle">
+          <h2 id="gameOverTitle">Koniec gry</h2>
+          <p>Plansza jest pełna — nie ma już miejsca na ruch.</p>
+          <p class="final" id="finalScore"></p>
+          <p id="finalRecord"></p>
+          <button class="btn primary" id="btnAgain" type="button">Zagraj ponownie</button>
+        </div>
+      </div>
+    </div>
+    <p class="message" id="message" aria-live="polite"></p>
+  </main>
+
+  <section class="help">
+    <h2>Jak grać</h2>
+    <ul>
+      <li>Stuknij kulkę, a potem wolne pole. Kulka przejdzie tylko <b>wolną drogą</b> — kropki pokazują pola, do których da się dojść.</li>
+      <li><b>5 lub więcej</b> kulek tego samego koloru w pionie, poziomie albo na skos znika z planszy.</li>
+      <li>Punkty: 5 kulek = <b>10 pkt</b>, 6 = 16, 7 = 24, 8 = 34, 9 = 46. Dłuższa linia daje wyraźnie więcej.</li>
+      <li>Po ruchu bez zbicia dokładane są <b>3 nowe kulki</b> (ich kolory widać u góry). One też mogą utworzyć linię — wtedy zniknie.</li>
+      <li>Gra kończy się, gdy plansza się zapełni. Postęp zapisuje się automatycznie na tym urządzeniu.</li>
+    </ul>
+  </section>
+</div>
+
+<script>
+"use strict";
+
+// LOGIC-START
+const BOARD_SIZE = 9;
+const COLOR_COUNT = 7;
+const LINE_LENGTH = 5;
+const NEXT_COUNT = 3;
+const INITIAL_BALLS = 5;
+
+function createEmptyBoard(size) {
+  const n = size || BOARD_SIZE;
+  return Array.from({ length: n }, () => Array(n).fill(null));
+}
+
+function cloneBoard(board) {
+  return board.map((row) => row.slice());
+}
+
+function cloneState(state) {
+  return {
+    board: cloneBoard(state.board),
+    score: state.score,
+    next: state.next.slice(),
+    gameOver: !!state.gameOver,
+    moves: state.moves || 0,
+  };
+}
+
+function inBounds(board, r, c) {
+  return Number.isInteger(r) && Number.isInteger(c) &&
+    r >= 0 && c >= 0 && r < board.length && c < board[r].length;
+}
+
+function emptyCells(board) {
+  const out = [];
+  for (let r = 0; r < board.length; r++) {
+    for (let c = 0; c < board[r].length; c++) {
+      if (board[r][c] === null) out.push({ r, c });
+    }
+  }
+  return out;
+}
+
+function isBoardFull(board) {
+  return emptyCells(board).length === 0;
+}
+
+function randomColor(rng) {
+  const rand = rng || Math.random;
+  return Math.min(COLOR_COUNT - 1, Math.floor(rand() * COLOR_COUNT));
+}
+
+function randomNext(rng) {
+  return Array.from({ length: NEXT_COUNT }, () => randomColor(rng));
+}
+
+// BFS: najkrótsza droga po wolnych polach (4 kierunki).
+// Zwraca listę pól od startu do celu włącznie albo null, gdy droga
+// jest zablokowana, cel zajęty / poza planszą lub na starcie nie ma kulki.
+function findPath(board, from, to) {
+  if (!from || !to || !inBounds(board, from.r, from.c) || !inBounds(board, to.r, to.c)) return null;
+  if (board[from.r][from.c] === null) return null;
+  if (board[to.r][to.c] !== null) return null;
+
+  const key = (r, c) => r + "," + c;
+  const prev = new Map();
+  const visited = new Set([key(from.r, from.c)]);
+  const queue = [{ r: from.r, c: from.c }];
+  const dirs = [[-1, 0], [1, 0], [0, -1], [0, 1]];
+
+  while (queue.length) {
+    const cur = queue.shift();
+    if (cur.r === to.r && cur.c === to.c) {
+      const path = [cur];
+      let k = key(cur.r, cur.c);
+      while (prev.has(k)) {
+        const p = prev.get(k);
+        path.unshift(p);
+        k = key(p.r, p.c);
+      }
+      return path;
+    }
+    for (const [dr, dc] of dirs) {
+      const nr = cur.r + dr;
+      const nc = cur.c + dc;
+      if (!inBounds(board, nr, nc)) continue;
+      if (board[nr][nc] !== null) continue;
+      const k = key(nr, nc);
+      if (visited.has(k)) continue;
+      visited.add(k);
+      prev.set(k, cur);
+      queue.push({ r: nr, c: nc });
+    }
+  }
+  return null;
+}
+
+// Wszystkie wolne pola osiągalne z pola startowego (do podpowiedzi w UI).
+function reachableCells(board, from) {
+  if (!from || !inBounds(board, from.r, from.c) || board[from.r][from.c] === null) return [];
+  const key = (r, c) => r + "," + c;
+  const visited = new Set([key(from.r, from.c)]);
+  const queue = [{ r: from.r, c: from.c }];
+  const out = [];
+  const dirs = [[-1, 0], [1, 0], [0, -1], [0, 1]];
+  while (queue.length) {
+    const cur = queue.shift();
+    for (const [dr, dc] of dirs) {
+      const nr = cur.r + dr;
+      const nc = cur.c + dc;
+      if (!inBounds(board, nr, nc) || board[nr][nc] !== null) continue;
+      const k = key(nr, nc);
+      if (visited.has(k)) continue;
+      visited.add(k);
+      const cell = { r: nr, c: nc };
+      out.push(cell);
+      queue.push(cell);
+    }
+  }
+  return out;
+}
+
+// Linie 5+ w 4 kierunkach: poziom, pion i oba skosy.
+// Zwraca listę linii oraz unikalne pola do usunięcia (przecięcia liczą się raz).
+function findLines(board) {
+  const dirs = [[0, 1], [1, 0], [1, 1], [1, -1]];
+  const lines = [];
+  const cellMap = new Map();
+  for (let r = 0; r < board.length; r++) {
+    for (let c = 0; c < board[r].length; c++) {
+      const color = board[r][c];
+      if (color === null) continue;
+      for (const [dr, dc] of dirs) {
+        // Liczymy tylko od początku ciągu, żeby dłuższa linia była jedną linią.
+        if (inBounds(board, r - dr, c - dc) && board[r - dr][c - dc] === color) continue;
+        const cells = [];
+        let nr = r;
+        let nc = c;
+        while (inBounds(board, nr, nc) && board[nr][nc] === color) {
+          cells.push({ r: nr, c: nc });
+          nr += dr;
+          nc += dc;
+        }
+        if (cells.length >= LINE_LENGTH) {
+          lines.push({ color, direction: [dr, dc], cells });
+          for (const cell of cells) cellMap.set(cell.r + "," + cell.c, cell);
+        }
+      }
+    }
+  }
+  return { lines, cells: Array.from(cellMap.values()) };
+}
+
+// 5 = 10 pkt, każda kolejna kulka warta coraz więcej: 6=16, 7=24, 8=34, 9=46.
+function scoreForCount(count) {
+  if (count < LINE_LENGTH) return 0;
+  const extra = count - LINE_LENGTH;
+  return 10 + extra * 6 + extra * (extra - 1);
+}
+
+function clearLines(board) {
+  const found = findLines(board);
+  const nextBoard = cloneBoard(board);
+  for (const cell of found.cells) nextBoard[cell.r][cell.c] = null;
+  return {
+    board: nextBoard,
+    lines: found.lines,
+    removed: found.cells,
+    points: scoreForCount(found.cells.length),
+  };
+}
+
+// Dokłada kulki o podanych kolorach na losowe wolne pola.
+// Gdy wolnych pól jest mniej niż kulek, dokłada tyle, ile się mieści.
+function placeBalls(board, colors, rng) {
+  const rand = rng || Math.random;
+  const nextBoard = cloneBoard(board);
+  const placed = [];
+  for (const color of colors) {
+    const empties = emptyCells(nextBoard);
+    if (!empties.length) break;
+    const idx = Math.min(empties.length - 1, Math.floor(rand() * empties.length));
+    const cell = empties[idx];
+    nextBoard[cell.r][cell.c] = color;
+    placed.push({ r: cell.r, c: cell.c, color });
+  }
+  return { board: nextBoard, placed };
+}
+
+function createNewGame(rng) {
+  const rand = rng || Math.random;
+  let board = createEmptyBoard();
+  // Plansza startowa nie może od razu zawierać gotowej linii.
+  for (let attempt = 0; attempt < 50; attempt++) {
+    const colors = Array.from({ length: INITIAL_BALLS }, () => randomColor(rand));
+    board = placeBalls(createEmptyBoard(), colors, rand).board;
+    if (findLines(board).cells.length === 0) break;
+    if (attempt === 49) board = clearLines(board).board;
+  }
+  return { board, score: 0, next: randomNext(rand), gameOver: false, moves: 0 };
+}
+
+// Jeden pełny ruch. Nie modyfikuje przekazanego stanu.
+// Po ruchu bez zbicia dokłada zapowiedziane 3 kulki i losuje kolejne;
+// dołożone kulki też mogą utworzyć linię — wtedy znika i daje punkty.
+function applyMove(state, from, to, rng) {
+  const rand = rng || Math.random;
+  const current = cloneState(state);
+  const fail = (reason) => ({
+    ok: false, reason, state: current, path: null, removed: [], added: [], pointsGained: 0,
+  });
+
+  if (current.gameOver) return fail("game-over");
+  if (!from || !inBounds(current.board, from.r, from.c) || current.board[from.r][from.c] === null) {
+    return fail("no-ball");
+  }
+  if (!to || !inBounds(current.board, to.r, to.c) || current.board[to.r][to.c] !== null) {
+    return fail("occupied");
+  }
+  const path = findPath(current.board, from, to);
+  if (!path) return fail("no-path");
+
+  let board = cloneBoard(current.board);
+  board[to.r][to.c] = board[from.r][from.c];
+  board[from.r][from.c] = null;
+
+  let score = current.score;
+  let next = current.next.slice();
+  let added = [];
+  let removed = [];
+  let pointsGained = 0;
+
+  let cleared = clearLines(board);
+  if (cleared.removed.length) {
+    board = cleared.board;
+    removed = cleared.removed;
+    pointsGained = cleared.points;
+    score += pointsGained;
+  } else {
+    const placedRes = placeBalls(board, next, rand);
+    board = placedRes.board;
+    added = placedRes.placed;
+    next = randomNext(rand);
+    cleared = clearLines(board);
+    if (cleared.removed.length) {
+      board = cleared.board;
+      removed = cleared.removed;
+      pointsGained = cleared.points;
+      score += pointsGained;
+    }
+  }
+
+  return {
+    ok: true,
+    reason: null,
+    state: {
+      board,
+      score,
+      next,
+      gameOver: isBoardFull(board),
+      moves: (current.moves || 0) + 1,
+    },
+    path,
+    removed,
+    added,
+    pointsGained,
+  };
+}
+
+// Walidacja wczytanego stanu gry; zwraca czysty stan albo null.
+function normalizeState(raw) {
+  if (!raw || typeof raw !== "object") return null;
+  if (!Array.isArray(raw.board) || raw.board.length !== BOARD_SIZE) return null;
+  const board = [];
+  for (const row of raw.board) {
+    if (!Array.isArray(row) || row.length !== BOARD_SIZE) return null;
+    const cleanRow = [];
+    for (const value of row) {
+      if (value === null) cleanRow.push(null);
+      else if (Number.isInteger(value) && value >= 0 && value < COLOR_COUNT) cleanRow.push(value);
+      else return null;
+    }
+    board.push(cleanRow);
+  }
+  if (!Array.isArray(raw.next) || raw.next.length !== NEXT_COUNT) return null;
+  if (!raw.next.every((v) => Number.isInteger(v) && v >= 0 && v < COLOR_COUNT)) return null;
+  const score = Number.isFinite(raw.score) && raw.score >= 0 ? Math.floor(raw.score) : 0;
+  const moves = Number.isInteger(raw.moves) && raw.moves >= 0 ? raw.moves : 0;
+  return {
+    board,
+    score,
+    next: raw.next.slice(),
+    gameOver: !!raw.gameOver || isBoardFull(board),
+    moves,
+  };
+}
+// LOGIC-END
+
+// ---------- Warstwa UI (DOM + localStorage) ----------
+const RECORD_KEY = "gry-kulki-rekord";
+const STATE_KEY = "gry-kulki-stan";
+const COLOR_NAMES = ["czerwona", "niebieska", "zielona", "żółta", "fioletowa", "pomarańczowa", "turkusowa"];
+const COLOR_SYMBOLS = ["★", "♥", "◆", "▲", "■", "✚", "☾"];
+const UNDO_LIMIT = 30;
+
+const els = {
+  board: document.getElementById("board"),
+  boardCard: document.getElementById("boardCard"),
+  score: document.getElementById("score"),
+  record: document.getElementById("record"),
+  nextBalls: document.getElementById("nextBalls"),
+  freeCells: document.getElementById("freeCells"),
+  message: document.getElementById("message"),
+  btnNew: document.getElementById("btnNew"),
+  btnUndo: document.getElementById("btnUndo"),
+  btnAgain: document.getElementById("btnAgain"),
+  overlay: document.getElementById("gameOverOverlay"),
+  finalScore: document.getElementById("finalScore"),
+  finalRecord: document.getElementById("finalRecord"),
+};
+
+let state = null;
+let record = 0;
+let selected = null;
+let undoStack = [];
+let animating = false;
+let flashCells = new Set();
+let addedCells = new Set();
+let effectToken = 0;
+
+function keyOf(r, c) { return r + "," + c; }
+function sleep(ms) { return new Promise((resolve) => setTimeout(resolve, ms)); }
+
+function loadGame() {
+  try {
+    const savedRecord = parseInt(localStorage.getItem(RECORD_KEY), 10);
+    record = Number.isFinite(savedRecord) && savedRecord > 0 ? savedRecord : 0;
+  } catch (e) { record = 0; }
+
+  try {
+    const raw = JSON.parse(localStorage.getItem(STATE_KEY) || "null");
+    const restored = normalizeState(raw);
+    if (restored) {
+      state = restored;
+      undoStack = Array.isArray(raw.undo)
+        ? raw.undo.map(normalizeState).filter(Boolean).slice(-UNDO_LIMIT)
+        : [];
+      return true;
+    }
+  } catch (e) { /* uszkodzony zapis — zaczynamy od nowa */ }
+  state = createNewGame();
+  undoStack = [];
+  return false;
+}
+
+function saveGame() {
+  try {
+    localStorage.setItem(RECORD_KEY, String(record));
+    localStorage.setItem(STATE_KEY, JSON.stringify({
+      board: state.board,
+      score: state.score,
+      next: state.next,
+      gameOver: state.gameOver,
+      moves: state.moves,
+      undo: undoStack.slice(-UNDO_LIMIT),
+    }));
+  } catch (e) { /* brak miejsca / tryb prywatny — gra działa dalej bez zapisu */ }
+}
+
+function setMessage(html) {
+  els.message.innerHTML = html;
+}
+
+function render(boardOverride, pathTrail) {
+  const board = boardOverride || state.board;
+  const reachable = (!boardOverride && selected)
+    ? new Set(reachableCells(state.board, selected).map((cell) => keyOf(cell.r, cell.c)))
+    : new Set();
+  const trail = pathTrail || new Set();
+
+  els.board.innerHTML = "";
+  for (let r = 0; r < BOARD_SIZE; r++) {
+    for (let c = 0; c < BOARD_SIZE; c++) {
+      const value = board[r][c];
+      const cell = document.createElement("button");
+      cell.type = "button";
+      cell.className = "cell" + ((r + c) % 2 ? " alt" : "");
+      cell.setAttribute("role", "gridcell");
+      if (selected && selected.r === r && selected.c === c && !boardOverride) cell.classList.add("selected");
+      if (trail.has(keyOf(r, c))) cell.classList.add("path");
+      else if (value === null && reachable.has(keyOf(r, c))) cell.classList.add("reachable");
+
+      if (value !== null) {
+        const ball = document.createElement("span");
+        ball.className = "ball c" + value + (addedCells.has(keyOf(r, c)) ? " pop" : "");
+        ball.textContent = COLOR_SYMBOLS[value];
+        cell.appendChild(ball);
+        cell.setAttribute("aria-label",
+          "Wiersz " + (r + 1) + ", kolumna " + (c + 1) + ": " + COLOR_NAMES[value] + " kulka");
+      } else {
+        if (flashCells.has(keyOf(r, c))) {
+          const flash = document.createElement("span");
+          flash.className = "flash";
+          cell.appendChild(flash);
+        }
+        cell.setAttribute("aria-label", "Wiersz " + (r + 1) + ", kolumna " + (c + 1) + ": wolne pole");
+      }
+      cell.addEventListener("click", () => onCellTap(r, c));
+      els.board.appendChild(cell);
+    }
+  }
+
+  els.score.textContent = state.score;
+  els.record.textContent = record;
+  els.freeCells.textContent = emptyCells(state.board).length;
+  els.nextBalls.innerHTML = "";
+  els.nextBalls.setAttribute("aria-label",
+    "Następne kulki: " + state.next.map((v) => COLOR_NAMES[v]).join(", "));
+  for (const value of state.next) {
+    const ball = document.createElement("span");
+    ball.className = "ball mini c" + value;
+    ball.textContent = COLOR_SYMBOLS[value];
+    els.nextBalls.appendChild(ball);
+  }
+  els.btnUndo.disabled = animating || undoStack.length === 0;
+  els.btnNew.disabled = animating;
+
+  const showOverlay = state.gameOver && !boardOverride;
+  els.overlay.classList.toggle("show", showOverlay);
+  if (showOverlay) {
+    els.finalScore.textContent = "Wynik: " + state.score + " pkt";
+    els.finalRecord.textContent = state.score >= record && state.score > 0
+      ? "To Twój nowy rekord! 🏆"
+      : "Rekord: " + record + " pkt";
+  }
+}
+
+function clearEffectsSoon() {
+  const token = ++effectToken;
+  setTimeout(() => {
+    if (token !== effectToken || animating) return;
+    flashCells = new Set();
+    addedCells = new Set();
+    render();
+  }, 650);
+}
+
+async function attemptMove(from, to) {
+  const path = findPath(state.board, from, to);
+  if (!path) {
+    setMessage("Brak wolnej drogi do tego pola. Wybierz inne pole albo inną kulkę.");
+    els.boardCard.classList.remove("shake");
+    void els.boardCard.offsetWidth;
+    els.boardCard.classList.add("shake");
+    return;
+  }
+
+  animating = true;
+  flashCells = new Set();
+  addedCells = new Set();
+  const snapshot = cloneState(state);
+  const color = state.board[from.r][from.c];
+  render();
+
+  // Animacja przejścia kulki wzdłuż znalezionej ścieżki.
+  const trail = new Set();
+  for (let i = 1; i < path.length; i++) {
+    const temp = cloneBoard(state.board);
+    temp[from.r][from.c] = null;
+    temp[path[i].r][path[i].c] = color;
+    trail.add(keyOf(path[i - 1].r, path[i - 1].c));
+    render(temp, trail);
+    await sleep(path.length > 14 ? 38 : 62);
+  }
+
+  const result = applyMove(state, from, to);
+  animating = false;
+  if (!result.ok) {
+    selected = null;
+    render();
+    return;
+  }
+
+  undoStack.push(snapshot);
+  if (undoStack.length > UNDO_LIMIT) undoStack.shift();
+  state = result.state;
+  selected = null;
+  flashCells = new Set(result.removed.map((cell) => keyOf(cell.r, cell.c)));
+  addedCells = new Set(
+    result.added
+      .filter((cell) => state.board[cell.r][cell.c] !== null)
+      .map((cell) => keyOf(cell.r, cell.c))
+  );
+  if (state.score > record) record = state.score;
+  saveGame();
+  render();
+  clearEffectsSoon();
+
+  if (state.gameOver) {
+    setMessage("Koniec gry! Wynik: <strong>" + state.score + " pkt</strong>. Możesz cofnąć ruch albo zagrać ponownie.");
+  } else if (result.pointsGained > 0) {
+    setMessage("Linia zbita! <strong>+" + result.pointsGained + " pkt</strong> — bez dokładania nowych kulek.");
+  } else {
+    setMessage("Dołożono 3 kulki. Stuknij kulkę, którą chcesz przesunąć.");
+  }
+}
+
+function onCellTap(r, c) {
+  if (animating) return;
+  if (state.gameOver) {
+    setMessage("Gra skończona. Cofnij ostatni ruch albo zacznij nową grę.");
+    return;
+  }
+  const value = state.board[r][c];
+  if (value !== null) {
+    if (selected && selected.r === r && selected.c === c) {
+      selected = null;
+      setMessage("Odznaczono kulkę. Stuknij kulkę, którą chcesz przesunąć.");
+    } else {
+      selected = { r, c };
+      setMessage("Wybrano <strong>" + COLOR_NAMES[value] + "</strong> kulkę. Stuknij wolne pole oznaczone kropką.");
+    }
+    render();
+    return;
+  }
+  if (!selected) {
+    setMessage("Najpierw stuknij kulkę, którą chcesz przesunąć.");
+    return;
+  }
+  attemptMove(selected, { r, c });
+}
+
+function startNewGame(askFirst) {
+  if (animating) return;
+  if (askFirst && state.moves > 0 && !state.gameOver &&
+      !window.confirm("Rozpocząć nową grę? Bieżąca rozgrywka zostanie porzucona.")) {
+    return;
+  }
+  state = createNewGame();
+  undoStack = [];
+  selected = null;
+  flashCells = new Set();
+  addedCells = new Set();
+  saveGame();
+  render();
+  setMessage("Nowa gra. Stuknij kulkę, którą chcesz przesunąć.");
+}
+
+els.btnNew.addEventListener("click", () => startNewGame(true));
+els.btnAgain.addEventListener("click", () => startNewGame(false));
+els.btnUndo.addEventListener("click", () => {
+  if (animating || !undoStack.length) return;
+  state = undoStack.pop();
+  selected = null;
+  flashCells = new Set();
+  addedCells = new Set();
+  saveGame();
+  render();
+  setMessage("Cofnięto ostatni ruch.");
+});
+
+const restoredGame = loadGame();
+saveGame();
+render();
+setMessage(state.gameOver
+  ? "Koniec gry! Wynik: <strong>" + state.score + " pkt</strong>. Możesz cofnąć ruch albo zagrać ponownie."
+  : restoredGame && state.moves > 0
+    ? "Wrócono do zapisanej gry. Stuknij kulkę, którą chcesz przesunąć."
+    : "Stuknij kulkę, którą chcesz przesunąć.");
+</script>
+</body>
+</html>

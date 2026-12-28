@@ -1,0 +1,860 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Sudoku — kukamami</title>
+<meta name="description" content="Sudoku: cztery poziomy trudności, notatki, podpowiedzi, cofanie i zapis gry w przeglądarce. Każda plansza ma dokładnie jedno rozwiązanie.">
+<style>
+:root{
+  --bg:#101827; --bg2:#0a101d; --panel:#1a2438; --panel2:#232f49;
+  --ink:#eef2f8; --muted:#a9b6c9; --gold:#e8b64c; --gold2:#c98f2b;
+  --board:#fdfbf5; --board-line:#c9ced6; --board-strong:#1b2432;
+  --given:#16202e; --user:#1d5fc4; --hinted:#0a7d62; --bad:#c62828;
+  --radius:14px; --shadow:0 10px 30px rgba(0,0,0,.4);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+html,body{margin:0;padding:0}
+body{
+  font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  background:radial-gradient(1000px 650px at 50% -10%,var(--panel2),var(--bg) 55%,var(--bg2));
+  color:var(--ink); min-height:100dvh;
+}
+#app{max-width:580px;margin:0 auto;padding:14px 12px 36px}
+header.top{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:12px}
+header.top h1{font-size:clamp(24px,6vw,34px);margin:0;letter-spacing:.5px}
+header.top h1 .su{color:var(--gold)}
+.spacer{flex:1}
+a.menu-link{
+  color:var(--ink);text-decoration:none;font-weight:600;font-size:15px;
+  background:var(--panel);border:1px solid rgba(255,255,255,.16);
+  border-radius:999px;padding:9px 14px;box-shadow:0 4px 14px rgba(0,0,0,.25);
+}
+a.menu-link:active{transform:scale(.97)}
+button{font:inherit;cursor:pointer;border:none;border-radius:12px;color:var(--ink)}
+.btn{
+  background:linear-gradient(180deg,var(--panel2),var(--panel));
+  padding:12px 14px;font-weight:600;border:1px solid rgba(255,255,255,.16);
+  box-shadow:0 4px 14px rgba(0,0,0,.25);transition:transform .08s,filter .15s;
+}
+.btn:hover{filter:brightness(1.13)} .btn:active{transform:scale(.97)}
+.btn.primary{background:linear-gradient(180deg,var(--gold),var(--gold2));color:#3a2a05;border-color:#ffe1a0}
+.btn:disabled{opacity:.45;cursor:not-allowed;filter:grayscale(.4)}
+.levels{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:10px}
+.levels .btn{padding:11px 4px;font-size:15px}
+.levels .btn.active{background:linear-gradient(180deg,var(--gold),var(--gold2));color:#3a2a05;border-color:#ffe1a0}
+.stats{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+.pill{
+  background:var(--panel);border:1px solid rgba(255,255,255,.14);border-radius:999px;
+  padding:7px 12px;font-weight:600;font-size:14px;white-space:nowrap;color:var(--muted);
+}
+.pill b{color:var(--ink);font-variant-numeric:tabular-nums}
+.pill b.gold{color:var(--gold)}
+.board-wrap{position:relative;width:min(94vw,520px);margin:0 auto}
+.board{
+  display:grid;grid-template-columns:repeat(9,1fr);grid-template-rows:repeat(9,1fr);
+  width:100%;aspect-ratio:1/1;background:var(--board);
+  border:3px solid var(--board-strong);border-radius:10px;overflow:hidden;
+  box-shadow:var(--shadow);user-select:none;-webkit-user-select:none;
+}
+.cell{
+  position:relative;margin:0;padding:0;border-radius:0;background:var(--board);
+  border-right:1px solid var(--board-line);border-bottom:1px solid var(--board-line);
+  display:flex;align-items:center;justify-content:center;
+  font-size:clamp(20px,6.2vw,32px);line-height:1;color:var(--user);font-weight:600;
+  min-width:0;min-height:0;
+}
+.cell.thick-r{border-right:3px solid var(--board-strong)}
+.cell.thick-b{border-bottom:3px solid var(--board-strong)}
+.cell.no-r{border-right:none}
+.cell.no-b{border-bottom:none}
+.cell.given{color:var(--given);font-weight:800}
+.cell.hinted{color:var(--hinted)}
+.cell.peer{background:#e8edf5}
+.cell.same{background:#c9ddf8}
+.cell.selected{background:#ffd97a;box-shadow:inset 0 0 0 3px #dd9426}
+.cell.error{color:var(--bad);background:#fbdede}
+.cell.error.selected{background:#f7c1c1}
+.cell .notes{
+  display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);
+  width:100%;height:100%;padding:2px;pointer-events:none;
+}
+.cell .notes span{
+  display:flex;align-items:center;justify-content:center;
+  font-size:clamp(9px,2.7vw,14px);font-weight:600;color:#5a6a7d;line-height:1;
+}
+.cell .notes span.note-same{color:var(--user);font-weight:800;background:rgba(29,95,196,.14);border-radius:3px}
+.generating{
+  position:absolute;inset:0;display:none;align-items:center;justify-content:center;
+  background:rgba(10,16,29,.72);border-radius:10px;z-index:5;
+  font-size:18px;font-weight:700;color:var(--ink);text-align:center;padding:16px;
+}
+.generating.show{display:flex}
+.keypad{
+  display:grid;grid-template-columns:repeat(9,1fr);gap:6px;
+  width:min(94vw,520px);margin:12px auto 0;
+}
+.key{
+  background:linear-gradient(180deg,var(--panel2),var(--panel));
+  border:1px solid rgba(255,255,255,.16);box-shadow:0 4px 12px rgba(0,0,0,.25);
+  padding:8px 0 6px;font-size:clamp(20px,5.6vw,27px);font-weight:700;line-height:1.05;
+  transition:transform .08s,filter .15s;
+}
+.key:hover{filter:brightness(1.15)} .key:active{transform:scale(.95)}
+.key small{display:block;font-size:10px;font-weight:600;color:var(--muted);line-height:1.2}
+.key.done{opacity:.38}
+.actions{
+  display:grid;grid-template-columns:repeat(4,1fr);gap:8px;
+  width:min(94vw,520px);margin:10px auto 0;
+}
+.actions .btn{padding:12px 4px;font-size:14.5px}
+.actions .btn.active{background:linear-gradient(180deg,var(--gold),var(--gold2));color:#3a2a05;border-color:#ffe1a0}
+.options{
+  display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:space-between;
+  width:min(94vw,520px);margin:12px auto 0;
+}
+.toggle{display:flex;align-items:center;gap:9px;font-weight:600;font-size:15px;cursor:pointer;padding:6px 2px}
+.toggle input{width:22px;height:22px;accent-color:var(--gold);cursor:pointer;margin:0}
+.win{
+  display:none;width:min(94vw,520px);margin:14px auto 0;text-align:center;
+  background:linear-gradient(180deg,var(--panel2),var(--panel));
+  border:1px solid var(--gold);border-radius:var(--radius);box-shadow:var(--shadow);
+  padding:18px 16px;
+}
+.win.show{display:block}
+.win h2{margin:0 0 6px;font-size:24px;color:var(--gold)}
+.win p{margin:4px 0 14px;color:var(--muted);line-height:1.5}
+.howto{width:min(94vw,520px);margin:18px auto 0;color:var(--muted);font-size:13.5px;line-height:1.55}
+.howto b{color:var(--ink)}
+@media (max-width:420px){
+  .actions .btn{font-size:13.5px}
+  .levels .btn{font-size:14px}
+  .pill{font-size:13px;padding:6px 10px}
+}
+</style>
+</head>
+<body>
+<div id="app">
+  <header class="top">
+    <a class="menu-link" href="index.html">← kukamami</a>
+    <div class="spacer"></div>
+    <h1><span class="su">Su</span>doku</h1>
+  </header>
+
+  <nav class="levels" id="levels" aria-label="Poziom trudności"></nav>
+
+  <div class="stats">
+    <span class="pill">Czas <b id="stat-time">0:00</b></span>
+    <span class="pill">Błędy <b id="stat-errors">0</b></span>
+    <span class="pill">Podpowiedzi <b id="stat-hints">0</b></span>
+    <span class="pill">Rekord <b class="gold" id="stat-best">—</b></span>
+  </div>
+
+  <div class="board-wrap">
+    <div class="board" id="board" role="grid" aria-label="Plansza Sudoku"></div>
+    <div class="generating" id="generating">Generowanie planszy…</div>
+  </div>
+
+  <div class="keypad" id="keypad" aria-label="Klawiatura cyfr"></div>
+
+  <div class="actions">
+    <button class="btn" id="btn-notes" aria-pressed="false">✎ Notatki</button>
+    <button class="btn" id="btn-undo">↩ Cofnij</button>
+    <button class="btn" id="btn-erase">⌫ Wymaż</button>
+    <button class="btn" id="btn-hint">💡 Podpowiedź</button>
+  </div>
+
+  <div class="options">
+    <label class="toggle"><input type="checkbox" id="chk-errors" checked> Pokazuj błędy</label>
+    <button class="btn primary" id="btn-new">Nowa gra</button>
+  </div>
+
+  <div class="win" id="win">
+    <h2>🎉 Wygrana!</h2>
+    <p id="win-text"></p>
+    <button class="btn primary" id="btn-again">Zagraj jeszcze raz</button>
+  </div>
+
+  <p class="howto">
+    <b>Zasady:</b> wpisz cyfry 1–9 tak, aby w każdym wierszu, kolumnie i bloku 3×3
+    każda cyfra wystąpiła dokładnie raz. Każda plansza ma dokładnie jedno rozwiązanie.
+    Dotknij pola i wybierz cyfrę; w trybie <b>Notatek</b> zapisujesz kandydatów.
+    Rozpoczęta gra zapisuje się automatycznie w przeglądarce.
+  </p>
+</div>
+
+<script>
+"use strict";
+// LOGIC-START
+// Czysta logika Sudoku (bez DOM): solver liczący rozwiązania, generator
+// plansz o jednoznacznym rozwiązaniu i funkcje pomocnicze.
+// Plansza to tablica 81 liczb 0–9 (0 = puste pole), wierszami.
+
+var LEVELS = {
+  latwy:   { label: "Łatwy",   minGivens: 40, maxGivens: 45 },
+  sredni:  { label: "Średni",  minGivens: 32, maxGivens: 36 },
+  trudny:  { label: "Trudny",  minGivens: 27, maxGivens: 31 },
+  ekspert: { label: "Ekspert", minGivens: 23, maxGivens: 26 }
+};
+var FULL_MASK = 0x1FF; // bity cyfr 1..9
+
+function shuffle(arr, rng) {
+  rng = rng || Math.random;
+  for (var i = arr.length - 1; i > 0; i--) {
+    var j = Math.floor(rng() * (i + 1));
+    var t = arr[i]; arr[i] = arr[j]; arr[j] = t;
+  }
+  return arr;
+}
+
+function rowOf(i) { return Math.floor(i / 9); }
+function colOf(i) { return i % 9; }
+function boxOf(i) { return Math.floor(rowOf(i) / 3) * 3 + Math.floor(colOf(i) / 3); }
+
+// Sąsiedzi pola: ten sam wiersz, kolumna i blok 3×3 (20 pól).
+var PEERS = (function () {
+  var peers = [];
+  for (var i = 0; i < 81; i++) {
+    var set = {};
+    var r = rowOf(i), c = colOf(i);
+    for (var k = 0; k < 9; k++) {
+      set[r * 9 + k] = true;
+      set[k * 9 + c] = true;
+    }
+    var br = Math.floor(r / 3) * 3, bc = Math.floor(c / 3) * 3;
+    for (var dr = 0; dr < 3; dr++)
+      for (var dc = 0; dc < 3; dc++)
+        set[(br + dr) * 9 + (bc + dc)] = true;
+    delete set[i];
+    peers.push(Object.keys(set).map(Number));
+  }
+  return peers;
+})();
+
+function popcount(x) {
+  var n = 0;
+  while (x) { x &= x - 1; n++; }
+  return n;
+}
+
+// Maski zajętych cyfr per wiersz/kolumna/blok; null przy sprzeczności.
+function buildMasks(grid) {
+  var rows = [0,0,0,0,0,0,0,0,0], cols = [0,0,0,0,0,0,0,0,0], boxes = [0,0,0,0,0,0,0,0,0];
+  for (var i = 0; i < 81; i++) {
+    var v = grid[i];
+    if (v) {
+      var bit = 1 << (v - 1), r = rowOf(i), c = colOf(i), b = boxOf(i);
+      if ((rows[r] | cols[c] | boxes[b]) & bit) return null;
+      rows[r] |= bit; cols[c] |= bit; boxes[b] |= bit;
+    }
+  }
+  return { rows: rows, cols: cols, boxes: boxes };
+}
+
+function hasContradiction(grid) { return buildMasks(grid) === null; }
+
+function countGivens(grid) {
+  var n = 0;
+  for (var i = 0; i < 81; i++) if (grid[i]) n++;
+  return n;
+}
+
+// Liczy rozwiązania planszy, zatrzymując się na `limit` (domyślnie 2 —
+// tyle wystarczy, by stwierdzić jednoznaczność). Opcjonalny obiekt `keep`
+// dostaje pierwsze znalezione rozwiązanie w polu `solution`.
+// Solver: backtracking z heurystyką MRV (pole o najmniejszej liczbie
+// kandydatów) i maskami bitowymi — szybki także dla poziomu Ekspert.
+function countSolutions(grid, limit, keep) {
+  limit = limit || 2;
+  var masks = buildMasks(grid);
+  if (!masks) return 0;
+  var g = grid.slice();
+  var empties = [];
+  for (var i = 0; i < 81; i++) if (!g[i]) empties.push(i);
+  var count = 0;
+
+  function rec(n) {
+    if (count >= limit) return;
+    if (n === empties.length) {
+      count++;
+      if (keep && !keep.solution) keep.solution = g.slice();
+      return;
+    }
+    // Wybierz spośród pozostałych pustych pól to o najmniejszej liczbie kandydatów.
+    var best = -1, bestMask = 0, bestCnt = 10;
+    for (var k = n; k < empties.length; k++) {
+      var idx = empties[k];
+      var avail = FULL_MASK & ~(masks.rows[rowOf(idx)] | masks.cols[colOf(idx)] | masks.boxes[boxOf(idx)]);
+      var cnt = popcount(avail);
+      if (cnt === 0) return; // martwy zaułek
+      if (cnt < bestCnt) {
+        bestCnt = cnt; best = k; bestMask = avail;
+        if (cnt === 1) break;
+      }
+    }
+    var tmp = empties[n]; empties[n] = empties[best]; empties[best] = tmp;
+    var cell = empties[n], r = rowOf(cell), c = colOf(cell), b = boxOf(cell);
+    var rest = bestMask;
+    while (rest) {
+      var bit = rest & -rest;
+      rest ^= bit;
+      g[cell] = 32 - Math.clz32(bit); // pozycja bitu + 1 = cyfra
+      masks.rows[r] |= bit; masks.cols[c] |= bit; masks.boxes[b] |= bit;
+      rec(n + 1);
+      g[cell] = 0;
+      masks.rows[r] &= ~bit; masks.cols[c] &= ~bit; masks.boxes[b] &= ~bit;
+      if (count >= limit) break;
+    }
+    tmp = empties[n]; empties[n] = empties[best]; empties[best] = tmp;
+  }
+
+  rec(0);
+  return count;
+}
+
+// Zwraca jedno rozwiązanie planszy albo null, gdy go nie ma.
+function solve(grid) {
+  var keep = {};
+  return countSolutions(grid, 1, keep) === 1 ? keep.solution : null;
+}
+
+// Losowe pełne rozwiązanie (poprawna, wypełniona plansza).
+function generateFullGrid(rng) {
+  rng = rng || Math.random;
+  var g = new Array(81).fill(0);
+  var masks = buildMasks(g);
+
+  function rec(filled) {
+    if (filled === 81) return true;
+    var best = -1, bestMask = 0, bestCnt = 10;
+    for (var i = 0; i < 81; i++) {
+      if (g[i]) continue;
+      var avail = FULL_MASK & ~(masks.rows[rowOf(i)] | masks.cols[colOf(i)] | masks.boxes[boxOf(i)]);
+      var cnt = popcount(avail);
+      if (cnt === 0) return false;
+      if (cnt < bestCnt) {
+        bestCnt = cnt; best = i; bestMask = avail;
+        if (cnt === 1) break;
+      }
+    }
+    var digits = [];
+    for (var d = 1; d <= 9; d++) if (bestMask & (1 << (d - 1))) digits.push(d);
+    shuffle(digits, rng);
+    var r = rowOf(best), c = colOf(best), b = boxOf(best);
+    for (var k = 0; k < digits.length; k++) {
+      var bit = 1 << (digits[k] - 1);
+      g[best] = digits[k];
+      masks.rows[r] |= bit; masks.cols[c] |= bit; masks.boxes[b] |= bit;
+      if (rec(filled + 1)) return true;
+      g[best] = 0;
+      masks.rows[r] &= ~bit; masks.cols[c] &= ~bit; masks.boxes[b] &= ~bit;
+    }
+    return false;
+  }
+
+  rec(0);
+  return g;
+}
+
+// Generuje planszę o DOKŁADNIE JEDNYM rozwiązaniu dla danego poziomu:
+// losuje pełne rozwiązanie i usuwa cyfry w losowej kolejności, cofając
+// każde usunięcie, które psułoby jednoznaczność (kontrola solverem).
+// Gdy po jednym przejściu zostanie za dużo cyfr startowych, próbuje od
+// nowa z innym pełnym rozwiązaniem. Zwraca {level, puzzle, solution,
+// givens, target, attempts}.
+function generatePuzzle(levelKey, rng) {
+  rng = rng || Math.random;
+  var level = LEVELS[levelKey];
+  if (!level) throw new Error("Nieznany poziom: " + levelKey);
+  var best = null;
+  for (var attempt = 1; attempt <= 200; attempt++) {
+    var target = level.minGivens +
+      Math.floor(rng() * (level.maxGivens - level.minGivens + 1));
+    var solution = generateFullGrid(rng);
+    var puzzle = solution.slice();
+    var givens = 81;
+    var order = shuffle(Array.from({ length: 81 }, function (_, i) { return i; }), rng);
+    for (var k = 0; k < order.length && givens > target; k++) {
+      var idx = order[k];
+      var backup = puzzle[idx];
+      puzzle[idx] = 0;
+      if (countSolutions(puzzle, 2) !== 1) puzzle[idx] = backup;
+      else givens--;
+    }
+    var result = {
+      level: levelKey, puzzle: puzzle, solution: solution,
+      givens: givens, target: target, attempts: attempt
+    };
+    if (givens <= level.maxGivens) return result;
+    if (!best || givens < best.givens) best = result;
+  }
+  return best; // praktycznie nieosiągalne; zabezpieczenie przed zawieszeniem
+}
+
+function isSolvedBoard(board, solution) {
+  for (var i = 0; i < 81; i++) if (board[i] !== solution[i]) return false;
+  return true;
+}
+
+function formatTime(totalSeconds) {
+  totalSeconds = Math.max(0, Math.floor(totalSeconds));
+  var m = Math.floor(totalSeconds / 60), s = totalSeconds % 60;
+  return m + ":" + (s < 10 ? "0" : "") + s;
+}
+
+if (typeof module !== "undefined" && module.exports) {
+  module.exports = {
+    LEVELS: LEVELS, PEERS: PEERS, shuffle: shuffle,
+    rowOf: rowOf, colOf: colOf, boxOf: boxOf,
+    hasContradiction: hasContradiction, countGivens: countGivens,
+    countSolutions: countSolutions, solve: solve,
+    generateFullGrid: generateFullGrid, generatePuzzle: generatePuzzle,
+    isSolvedBoard: isSolvedBoard, formatTime: formatTime
+  };
+}
+// LOGIC-END
+
+// ---------- Interfejs gry ----------
+var LS_STATE = "gry-sudoku-stan";
+var LS_RECORDS = "gry-sudoku-rekord";   // JSON: {poziom: najlepszy czas w sekundach}
+var LS_BEST = "gry-sudoku-najlepszy";   // prosty najlepszy czas (sekundy) dla menu
+
+var els = {
+  levels: document.getElementById("levels"),
+  board: document.getElementById("board"),
+  generating: document.getElementById("generating"),
+  keypad: document.getElementById("keypad"),
+  time: document.getElementById("stat-time"),
+  errors: document.getElementById("stat-errors"),
+  hints: document.getElementById("stat-hints"),
+  best: document.getElementById("stat-best"),
+  btnNotes: document.getElementById("btn-notes"),
+  btnUndo: document.getElementById("btn-undo"),
+  btnErase: document.getElementById("btn-erase"),
+  btnHint: document.getElementById("btn-hint"),
+  btnNew: document.getElementById("btn-new"),
+  btnAgain: document.getElementById("btn-again"),
+  chkErrors: document.getElementById("chk-errors"),
+  win: document.getElementById("win"),
+  winText: document.getElementById("win-text")
+};
+
+var state = null;      // bieżąca gra (patrz newState / restore)
+var notesMode = false;
+var generating = false;
+var timerId = null;
+
+function newState(gen) {
+  var firstEmpty = gen.puzzle.indexOf(0);
+  return {
+    level: gen.level,
+    puzzle: gen.puzzle.slice(),
+    solution: gen.solution.slice(),
+    board: gen.puzzle.slice(),
+    notes: new Array(81).fill(0),        // maski bitowe kandydatów
+    hinted: new Array(81).fill(false),
+    selected: firstEmpty >= 0 ? firstEmpty : 0,
+    errors: 0,
+    hintsUsed: 0,
+    showErrors: true,
+    elapsed: 0,                          // sekundy (bez bieżącego odcinka timera)
+    startedAt: null,                     // znacznik czasu startu odcinka
+    finished: false,
+    history: []                          // stos {board, notes, hinted} do cofania
+  };
+}
+
+function elapsedNow() {
+  if (!state) return 0;
+  var extra = state.startedAt ? (Date.now() - state.startedAt) / 1000 : 0;
+  return Math.floor(state.elapsed + extra);
+}
+
+function startTimer() {
+  stopTimer();
+  if (!state || state.finished) return;
+  state.startedAt = Date.now();
+  timerId = setInterval(function () {
+    els.time.textContent = formatTime(elapsedNow());
+    if (elapsedNow() % 5 === 0) saveState();
+  }, 500);
+}
+function stopTimer() {
+  if (timerId) { clearInterval(timerId); timerId = null; }
+  if (state && state.startedAt) {
+    state.elapsed = elapsedNow();
+    state.startedAt = null;
+  }
+}
+
+function saveState() {
+  if (!state) return;
+  try {
+    var snapshot = Object.assign({}, state, { elapsed: elapsedNow(), startedAt: null });
+    localStorage.setItem(LS_STATE, JSON.stringify(snapshot));
+  } catch (e) { /* brak miejsca / tryb prywatny — gra działa dalej bez zapisu */ }
+}
+
+function loadState() {
+  try {
+    var raw = localStorage.getItem(LS_STATE);
+    if (!raw) return null;
+    var s = JSON.parse(raw);
+    var okArray = function (a) { return Array.isArray(a) && a.length === 81; };
+    if (!s || !LEVELS[s.level] || !okArray(s.puzzle) || !okArray(s.solution) ||
+        !okArray(s.board) || !okArray(s.notes) || !okArray(s.hinted)) return null;
+    s.history = Array.isArray(s.history) ? s.history.slice(-100) : [];
+    s.selected = (typeof s.selected === "number" && s.selected >= 0 && s.selected < 81) ? s.selected : 0;
+    s.errors = s.errors | 0;
+    s.hintsUsed = s.hintsUsed | 0;
+    s.elapsed = Math.max(0, s.elapsed | 0);
+    s.startedAt = null;
+    s.finished = !!s.finished;
+    s.showErrors = s.showErrors !== false;
+    return s;
+  } catch (e) { return null; }
+}
+
+function loadRecords() {
+  try {
+    var r = JSON.parse(localStorage.getItem(LS_RECORDS) || "{}");
+    return (r && typeof r === "object") ? r : {};
+  } catch (e) { return {}; }
+}
+
+// Zapisuje rekord poziomu i prosty najlepszy czas dla menu; zwraca true,
+// gdy to nowy rekord tego poziomu.
+function saveRecord(level, seconds) {
+  var records = loadRecords();
+  var isRecord = !(level in records) || seconds < records[level];
+  if (isRecord) records[level] = seconds;
+  try {
+    localStorage.setItem(LS_RECORDS, JSON.stringify(records));
+    var prevBest = parseInt(localStorage.getItem(LS_BEST), 10);
+    var best = isNaN(prevBest) ? seconds : Math.min(prevBest, seconds);
+    localStorage.setItem(LS_BEST, String(best));
+  } catch (e) { /* ignoruj */ }
+  return isRecord;
+}
+
+// ---------- Budowanie DOM ----------
+var cellEls = [];
+(function buildBoard() {
+  for (var i = 0; i < 81; i++) {
+    var btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "cell";
+    var r = rowOf(i), c = colOf(i);
+    if (c === 8) btn.classList.add("no-r");
+    else if (c % 3 === 2) btn.classList.add("thick-r");
+    if (r === 8) btn.classList.add("no-b");
+    else if (r % 3 === 2) btn.classList.add("thick-b");
+    btn.setAttribute("role", "gridcell");
+    btn.setAttribute("aria-label", "Wiersz " + (r + 1) + ", kolumna " + (c + 1));
+    (function (idx) {
+      btn.addEventListener("click", function () { selectCell(idx); });
+    })(i);
+    els.board.appendChild(btn);
+    cellEls.push(btn);
+  }
+})();
+
+var keyEls = [];
+(function buildKeypad() {
+  for (var d = 1; d <= 9; d++) {
+    var btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "key";
+    btn.innerHTML = d + "<small></small>";
+    btn.setAttribute("aria-label", "Cyfra " + d);
+    (function (digit) {
+      btn.addEventListener("click", function () { enterDigit(digit); });
+    })(d);
+    els.keypad.appendChild(btn);
+    keyEls.push(btn);
+  }
+})();
+
+var levelEls = {};
+(function buildLevels() {
+  Object.keys(LEVELS).forEach(function (key) {
+    var btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "btn";
+    btn.textContent = LEVELS[key].label;
+    btn.addEventListener("click", function () {
+      if (state && state.level === key && !state.finished) return;
+      requestNewGame(key);
+    });
+    els.levels.appendChild(btn);
+    levelEls[key] = btn;
+  });
+})();
+
+// ---------- Renderowanie ----------
+function render() {
+  if (!state) return;
+  var sel = state.selected;
+  var selDigit = state.board[sel];
+  var peerSet = {};
+  PEERS[sel].forEach(function (p) { peerSet[p] = true; });
+
+  for (var i = 0; i < 81; i++) {
+    var el = cellEls[i];
+    var v = state.board[i];
+    var cls = "cell";
+    var r = rowOf(i), c = colOf(i);
+    if (c === 8) cls += " no-r"; else if (c % 3 === 2) cls += " thick-r";
+    if (r === 8) cls += " no-b"; else if (r % 3 === 2) cls += " thick-b";
+    if (state.puzzle[i]) cls += " given";
+    else if (state.hinted[i] && v) cls += " hinted";
+    if (peerSet[i]) cls += " peer";
+    if (v && selDigit && v === selDigit && i !== sel) cls += " same";
+    if (state.showErrors && v && !state.puzzle[i] && v !== state.solution[i]) cls += " error";
+    if (i === sel) cls += " selected";
+    el.className = cls;
+
+    if (v) {
+      el.textContent = v;
+    } else if (state.notes[i]) {
+      var html = '<span class="notes">';
+      for (var d = 1; d <= 9; d++) {
+        var on = state.notes[i] & (1 << (d - 1));
+        html += "<span" + (on && selDigit === d ? ' class="note-same"' : "") + ">" +
+                (on ? d : "") + "</span>";
+      }
+      el.innerHTML = html + "</span>";
+    } else {
+      el.textContent = "";
+    }
+  }
+
+  // Klawiatura: ile sztuk każdej cyfry jeszcze brakuje.
+  var counts = [0,0,0,0,0,0,0,0,0,0];
+  state.board.forEach(function (v) { if (v) counts[v]++; });
+  for (var d2 = 1; d2 <= 9; d2++) {
+    var left = 9 - counts[d2];
+    keyEls[d2 - 1].querySelector("small").textContent = left > 0 ? "zostało " + left : "komplet";
+    keyEls[d2 - 1].classList.toggle("done", left <= 0);
+  }
+
+  Object.keys(levelEls).forEach(function (key) {
+    levelEls[key].classList.toggle("active", key === state.level);
+  });
+  els.time.textContent = formatTime(elapsedNow());
+  els.errors.textContent = state.errors;
+  els.hints.textContent = state.hintsUsed;
+  var rec = loadRecords()[state.level];
+  els.best.textContent = (typeof rec === "number") ? formatTime(rec) : "—";
+  els.chkErrors.checked = state.showErrors;
+  els.btnUndo.disabled = state.history.length === 0 || state.finished;
+  els.btnNotes.classList.toggle("active", notesMode);
+  els.btnNotes.setAttribute("aria-pressed", notesMode ? "true" : "false");
+  els.btnHint.disabled = state.finished;
+  els.btnErase.disabled = state.finished;
+}
+
+// ---------- Akcje ----------
+function selectCell(i) {
+  if (!state || generating) return;
+  state.selected = i;
+  render();
+}
+
+function pushHistory() {
+  state.history.push({
+    board: state.board.slice(),
+    notes: state.notes.slice(),
+    hinted: state.hinted.slice()
+  });
+  if (state.history.length > 100) state.history.shift();
+}
+
+function clearPeerNotes(idx, digit) {
+  var bit = 1 << (digit - 1);
+  PEERS[idx].forEach(function (p) { state.notes[p] &= ~bit; });
+}
+
+function afterMove() {
+  if (!state.finished && isSolvedBoard(state.board, state.solution)) {
+    state.finished = true;
+    stopTimer();
+    var seconds = elapsedNow();
+    var isRecord = saveRecord(state.level, seconds);
+    els.winText.textContent =
+      "Poziom " + LEVELS[state.level].label + " ukończony w czasie " + formatTime(seconds) +
+      " • błędy: " + state.errors + " • podpowiedzi: " + state.hintsUsed +
+      (isRecord ? " • nowy rekord tego poziomu!" : "");
+    els.win.classList.add("show");
+  }
+  render();
+  saveState();
+}
+
+function enterDigit(digit) {
+  if (!state || generating || state.finished) return;
+  var i = state.selected;
+  if (state.puzzle[i]) return; // cyfry startowej nie zmieniamy
+
+  if (notesMode) {
+    if (state.board[i]) return;
+    pushHistory();
+    state.notes[i] ^= (1 << (digit - 1));
+    afterMove();
+    return;
+  }
+
+  if (state.board[i] === digit) { // ponowne dotknięcie tej samej cyfry = wymazanie
+    pushHistory();
+    state.board[i] = 0;
+    state.hinted[i] = false;
+    afterMove();
+    return;
+  }
+  pushHistory();
+  state.board[i] = digit;
+  state.hinted[i] = false;
+  state.notes[i] = 0;
+  if (digit !== state.solution[i]) state.errors++;
+  else clearPeerNotes(i, digit);
+  afterMove();
+}
+
+function eraseCell() {
+  if (!state || generating || state.finished) return;
+  var i = state.selected;
+  if (state.puzzle[i]) return;
+  if (!state.board[i] && !state.notes[i]) return;
+  pushHistory();
+  state.board[i] = 0;
+  state.notes[i] = 0;
+  state.hinted[i] = false;
+  afterMove();
+}
+
+function undo() {
+  if (!state || generating || state.finished || !state.history.length) return;
+  var prev = state.history.pop();
+  state.board = prev.board;
+  state.notes = prev.notes;
+  state.hinted = prev.hinted;
+  // Liczniki błędów i podpowiedzi celowo nie cofają się wraz z ruchem.
+  render();
+  saveState();
+}
+
+function useHint() {
+  if (!state || generating || state.finished) return;
+  var target = state.selected;
+  if (state.puzzle[target] || state.board[target] === state.solution[target]) {
+    var candidates = [];
+    for (var i = 0; i < 81; i++) {
+      if (!state.puzzle[i] && state.board[i] !== state.solution[i]) candidates.push(i);
+    }
+    if (!candidates.length) return;
+    target = candidates[Math.floor(Math.random() * candidates.length)];
+  }
+  pushHistory();
+  state.selected = target;
+  state.board[target] = state.solution[target];
+  state.hinted[target] = true;
+  state.notes[target] = 0;
+  state.hintsUsed++;
+  clearPeerNotes(target, state.solution[target]);
+  afterMove();
+}
+
+function hasProgress() {
+  if (!state || state.finished) return false;
+  for (var i = 0; i < 81; i++) {
+    if (!state.puzzle[i] && (state.board[i] || state.notes[i])) return true;
+  }
+  return state.errors > 0 || state.hintsUsed > 0;
+}
+
+function requestNewGame(level) {
+  if (generating) return;
+  if (hasProgress() &&
+      !window.confirm("Rozpocząć nową grę? Bieżąca plansza zostanie porzucona.")) {
+    render(); // przywróć podświetlenie poziomu, gdyby kliknięto inny
+    return;
+  }
+  startNewGame(level);
+}
+
+function startNewGame(level) {
+  generating = true;
+  els.generating.classList.add("show");
+  stopTimer();
+  // Odrocz generowanie, żeby komunikat zdążył się pokazać (Ekspert bywa wolniejszy).
+  setTimeout(function () {
+    var gen = generatePuzzle(level);
+    state = newState(gen);
+    if (els.chkErrors) state.showErrors = els.chkErrors.checked;
+    notesMode = false;
+    generating = false;
+    els.generating.classList.remove("show");
+    els.win.classList.remove("show");
+    render();
+    saveState();
+    startTimer();
+  }, 40);
+}
+
+els.btnNotes.addEventListener("click", function () {
+  notesMode = !notesMode;
+  render();
+});
+els.btnUndo.addEventListener("click", undo);
+els.btnErase.addEventListener("click", eraseCell);
+els.btnHint.addEventListener("click", useHint);
+els.btnNew.addEventListener("click", function () { requestNewGame(state ? state.level : "latwy"); });
+els.btnAgain.addEventListener("click", function () { startNewGame(state ? state.level : "latwy"); });
+els.chkErrors.addEventListener("change", function () {
+  if (!state) return;
+  state.showErrors = els.chkErrors.checked;
+  render();
+  saveState();
+});
+
+document.addEventListener("keydown", function (e) {
+  if (!state || generating) return;
+  var r = rowOf(state.selected), c = colOf(state.selected);
+  if (e.key >= "1" && e.key <= "9") { enterDigit(Number(e.key)); }
+  else if (e.key === "Backspace" || e.key === "Delete" || e.key === "0") { eraseCell(); e.preventDefault(); }
+  else if (e.key === "ArrowUp") { selectCell(((r + 8) % 9) * 9 + c); e.preventDefault(); }
+  else if (e.key === "ArrowDown") { selectCell(((r + 1) % 9) * 9 + c); e.preventDefault(); }
+  else if (e.key === "ArrowLeft") { selectCell(r * 9 + ((c + 8) % 9)); e.preventDefault(); }
+  else if (e.key === "ArrowRight") { selectCell(r * 9 + ((c + 1) % 9)); e.preventDefault(); }
+  else if (e.key === "n" || e.key === "N") { notesMode = !notesMode; render(); }
+  else if ((e.ctrlKey || e.metaKey) && (e.key === "z" || e.key === "Z")) { undo(); e.preventDefault(); }
+});
+
+// Pauza timera, gdy karta/aplikacja schodzi z ekranu; zapis przy zamknięciu.
+document.addEventListener("visibilitychange", function () {
+  if (!state) return;
+  if (document.hidden) { stopTimer(); saveState(); }
+  else if (!state.finished && !generating) startTimer();
+});
+window.addEventListener("beforeunload", function () { stopTimer(); saveState(); });
+
+// ---------- Start: wznów zapisaną grę albo wygeneruj nową ----------
+(function init() {
+  var saved = loadState();
+  if (saved) {
+    state = saved;
+    if (state.finished) {
+      els.winText.textContent =
+        "Poziom " + LEVELS[state.level].label + " ukończony w czasie " + formatTime(state.elapsed) +
+        " • błędy: " + state.errors + " • podpowiedzi: " + state.hintsUsed;
+      els.win.classList.add("show");
+    }
+    render();
+    if (!state.finished) startTimer();
+  } else {
+    startNewGame("latwy");
+  }
+})();
+</script>
+</body>
+</html>

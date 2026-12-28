@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>kukamami</title>
+<meta name="description" content="kukamami — kolekcja gier przeglądarkowych: Mahjong, Kulki, Pasjans, Sudoku i 2048. Rekordy zapisują się lokalnie.">
+<style>
+:root{
+  --bg:#101827; --bg2:#0a0f1a; --panel:#1b2740; --panel2:#243353;
+  --ink:#f2f4fa; --muted:#a9b6d3; --gold:#f2c14e; --radius:18px;
+  --shadow:0 12px 32px rgba(0,0,0,.4);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0}
+body{
+  font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  background:radial-gradient(1100px 650px at 50% -10%,var(--panel2),var(--bg) 55%,var(--bg2));
+  color:var(--ink); min-height:100dvh;
+}
+#app{max-width:980px;margin:0 auto;padding:26px 16px 44px}
+header{text-align:center;margin-bottom:26px}
+header h1{font-size:clamp(30px,6vw,46px);margin:0 0 8px;letter-spacing:.4px}
+header h1 .ico{color:var(--gold)}
+header p{margin:0;color:var(--muted);font-size:clamp(14px,2.6vw,17px)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:16px}
+@media (max-width:560px){.grid{grid-template-columns:1fr 1fr;gap:12px}}
+@media (max-width:380px){.grid{grid-template-columns:1fr}}
+a.card{
+  display:flex;flex-direction:column;gap:8px;text-decoration:none;color:inherit;
+  background:linear-gradient(160deg,var(--panel2),var(--panel));
+  border:1px solid rgba(255,255,255,.12);border-radius:var(--radius);
+  padding:20px 18px;box-shadow:var(--shadow);
+  transition:transform .15s ease,border-color .15s ease;
+}
+a.card:hover,a.card:focus-visible{transform:translateY(-3px);border-color:var(--gold);outline:none}
+a.card:active{transform:translateY(0) scale(.99)}
+.card .ico{font-size:44px;line-height:1}
+.card h2{margin:0;font-size:22px}
+.card p{margin:0;color:var(--muted);font-size:14px;line-height:1.45;flex:1}
+.card .record{font-size:13px;font-weight:700;color:var(--gold);min-height:18px}
+.card .play{font-weight:700;font-size:15px}
+footer{margin-top:28px;text-align:center;color:var(--muted);font-size:13px;line-height:1.6}
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <h1><span class="ico">🎮</span> kukamami</h1>
+    <p>Wybierz grę. Rekordy i rozpoczęte partie zapisują się w tej przeglądarce.</p>
+  </header>
+  <main class="grid" id="grid"></main>
+  <footer>Każda gra działa samodzielnie w przeglądarce — bez konta i bez serwera.<br>
+  Postęp jest lokalny dla urządzenia i przeglądarki.</footer>
+</div>
+<script>
+"use strict";
+/* ============================================================
+   LISTA GIER — aby dodać kolejną grę:
+   1. wrzuć jej plik HTML do tego samego katalogu,
+   2. dopisz jeden wpis poniżej (nazwa, opis, ikona, plik),
+   3. opcjonalnie: funkcja rekord() czytająca wynik z localStorage.
+   ============================================================ */
+function liczba(klucz){
+  try{ const v=parseInt(localStorage.getItem(klucz),10); return isNaN(v)?0:v; }
+  catch(e){ return 0; }
+}
+function czas(s){
+  if(!s) return "";
+  const m=Math.floor(s/60), r=s%60;
+  return m+":"+String(r).padStart(2,"0");
+}
+const GRY=[
+  {nazwa:"Mahjong", plik:"mahjong.html", ikona:"🀄",
+   opis:"Pasjans mahjongowy: 13 układów, kampania 26 poziomów, wyzwanie dnia i losowy układ.",
+   rekord:function(){
+     try{
+       const s=JSON.parse(localStorage.getItem("pasjans-mahjong-github-pages-v1")||"null");
+       if(s&&s.unlockedLevel>1) return "🏆 Kampania: poziom "+s.unlockedLevel+"/26 · 🪙 "+(s.coins||0);
+     }catch(e){}
+     return "";
+   }},
+  {nazwa:"Kulki", plik:"kulki.html", ikona:"🔴",
+   opis:"Lines 98: ustawiaj kulki w linie po 5, zanim plansza 9×9 się zapełni.",
+   rekord:function(){ const r=liczba("gry-kulki-rekord"); return r?"🏆 Rekord: "+r+" pkt":""; }},
+  {nazwa:"Pasjans", plik:"pasjans.html", ikona:"🂡",
+   opis:"Klasyczny Klondike: układaj karty kolorami od asa do króla.",
+   rekord:function(){ const w=liczba("gry-pasjans-wygrane"); return w?"🏆 Wygrane partie: "+w:""; }},
+  {nazwa:"Sudoku", plik:"sudoku.html", ikona:"🔢",
+   opis:"Cztery poziomy trudności, notatki, podpowiedzi i jednoznaczne rozwiązania.",
+   rekord:function(){ const t=liczba("gry-sudoku-najlepszy"); return t?"🏆 Najlepszy czas: "+czas(t):""; }},
+  {nazwa:"2048", plik:"gra-2048.html", ikona:"🧩",
+   opis:"Łącz płytki o tych samych liczbach i dojdź do 2048.",
+   rekord:function(){ const r=liczba("gry-2048-rekord"); return r?"🏆 Rekord: "+r+" pkt":""; }},
+];
+const grid=document.getElementById("grid");
+for(const g of GRY){
+  const a=document.createElement("a");
+  a.className="card"; a.href=g.plik;
+  let rec="";
+  try{ rec=g.rekord?g.rekord():""; }catch(e){ rec=""; }
+  a.innerHTML='<div class="ico"></div><h2></h2><p></p><div class="record"></div><div class="play">▶ Graj</div>';
+  a.querySelector(".ico").textContent=g.ikona;
+  a.querySelector("h2").textContent=g.nazwa;
+  a.querySelector("p").textContent=g.opis;
+  a.querySelector(".record").textContent=rec;
+  grid.appendChild(a);
+}
+</script>
+</body>
+</html>

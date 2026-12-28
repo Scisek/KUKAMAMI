@@ -1,0 +1,1026 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Pasjans — kukamami</title>
+<style>
+  :root{
+    --card-w: min(104px, calc((100vw - 56px) / 7));
+    --card-h: calc(var(--card-w) * 1.42);
+    --step-up: calc(var(--card-w) * 0.40);
+    --step-down: calc(var(--card-w) * 0.20);
+    --radius: calc(var(--card-w) * 0.10);
+    --gold: #ffd54d;
+    --ink: #17202a;
+  }
+  *{ box-sizing:border-box; }
+  html{ -webkit-text-size-adjust:100%; }
+  body{
+    margin:0;
+    min-height:100vh;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+    color:#f4f8f2;
+    background:
+      radial-gradient(1200px 700px at 50% -10%, #177a55 0%, rgba(23,122,85,0) 60%),
+      linear-gradient(160deg, #0d4d36 0%, #083626 55%, #052a1e 100%);
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+  }
+  main{ max-width:1000px; margin:0 auto; padding:10px 8px 28px; }
+  .topbar{ display:flex; align-items:center; gap:12px; flex-wrap:wrap; }
+  .menu-link{
+    color:#eafff2; text-decoration:none; font-weight:600;
+    border:1px solid rgba(255,255,255,.45); border-radius:999px;
+    padding:9px 14px; min-height:44px; display:inline-flex; align-items:center;
+    background:rgba(0,0,0,.22);
+  }
+  .menu-link:active{ background:rgba(0,0,0,.4); }
+  h1{ font-size:1.55rem; margin:4px 0; letter-spacing:.02em; }
+  .controls{
+    display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin:10px 0 6px;
+  }
+  button.ctl{
+    font:inherit; font-weight:600; color:#10251b;
+    background:linear-gradient(#ffffff,#dcefe2);
+    border:1px solid rgba(0,0,0,.35); border-radius:10px;
+    min-height:44px; padding:9px 14px; cursor:pointer;
+  }
+  button.ctl:active{ filter:brightness(.92); }
+  button.ctl:disabled{ opacity:.45; cursor:default; }
+  button.ctl[aria-pressed="true"]{ background:linear-gradient(#ffe082,#ffc93c); }
+  .draw-label{ font-weight:600; margin-left:4px; }
+  #autoBtn{ background:linear-gradient(#ffe082,#ffb300); }
+  .stats{
+    display:flex; flex-wrap:wrap; gap:8px 18px; margin:6px 2px 10px;
+    font-variant-numeric: tabular-nums; font-size:.98rem;
+  }
+  .stats b{ color:var(--gold); }
+  #message{ min-height:1.4em; margin:2px 2px 10px; color:#fff8d6; }
+  #winBanner{
+    display:none; margin:10px 0; padding:14px; text-align:center;
+    font-size:1.25rem; font-weight:700; color:#17301f;
+    background:linear-gradient(#fff3b0,#ffd54d); border-radius:14px;
+    box-shadow:0 6px 24px rgba(0,0,0,.35);
+  }
+  #winBanner.show{ display:block; }
+  .board{ user-select:none; -webkit-user-select:none; }
+  .top-row, .tableau{
+    display:grid;
+    grid-template-columns: repeat(7, var(--card-w));
+    justify-content: space-between;
+  }
+  .top-row{ margin-bottom: calc(var(--card-w) * 0.28); }
+  .pile{ position:relative; width:var(--card-w); height:var(--card-h); }
+  .column{ position:relative; width:var(--card-w); min-height:var(--card-h); }
+  .placeholder{
+    position:absolute; left:0; top:0; width:var(--card-w); height:var(--card-h);
+    border:2px dashed rgba(255,255,255,.45); border-radius:var(--radius);
+    display:flex; align-items:center; justify-content:center;
+    color:rgba(255,255,255,.55);
+    font-size:calc(var(--card-w) * 0.42); font-weight:700;
+    background:rgba(0,0,0,.14); cursor:pointer;
+  }
+  .placeholder .count{
+    position:absolute; right:3px; bottom:2px;
+    font-size:calc(var(--card-w) * 0.24); color:rgba(255,255,255,.8);
+  }
+  .card{
+    position:absolute; left:0; top:0;
+    width:var(--card-w); height:var(--card-h);
+    border-radius:var(--radius);
+    border:1px solid rgba(0,0,0,.55);
+    background:linear-gradient(155deg,#ffffff 0%,#f2f2ec 100%);
+    color:var(--ink);
+    box-shadow:0 2px 5px rgba(0,0,0,.45);
+    cursor:pointer; overflow:hidden;
+  }
+  .card.red{ color:#c62828; }
+  .card .corner{
+    position:absolute; top:2%; left:6%; line-height:1.02; text-align:center;
+    font-weight:800; font-size:calc(var(--card-w) * 0.30); pointer-events:none;
+  }
+  .card .corner .suit{ display:block; font-size:calc(var(--card-w) * 0.26); }
+  .card .corner.bottom{
+    top:auto; left:auto; bottom:2%; right:6%; transform:rotate(180deg);
+  }
+  .card .center{
+    position:absolute; inset:0; display:flex; align-items:center; justify-content:center;
+    font-size:calc(var(--card-w) * 0.62); pointer-events:none;
+  }
+  .card.face-card .center{ font-weight:800; font-size:calc(var(--card-w) * 0.52); }
+  .card.back{
+    background:
+      repeating-linear-gradient(45deg, rgba(255,255,255,.16) 0 6px, rgba(255,255,255,0) 6px 12px),
+      repeating-linear-gradient(-45deg, rgba(255,255,255,.16) 0 6px, rgba(255,255,255,0) 6px 12px),
+      linear-gradient(155deg,#1565c0,#0d2f6e);
+    border-color:rgba(255,255,255,.65);
+    box-shadow: inset 0 0 0 calc(var(--card-w) * 0.055) #e8eef7, 0 2px 5px rgba(0,0,0,.45);
+  }
+  .card.selected, .placeholder.selected{
+    outline:3px solid var(--gold); outline-offset:1px;
+    box-shadow:0 0 0 2px rgba(0,0,0,.4), 0 6px 14px rgba(0,0,0,.55);
+  }
+  .card.selected{ transform:translateY(-4px); }
+  .card.legal, .placeholder.legal{
+    outline:3px dashed #8dff9e; outline-offset:2px;
+  }
+  .card.hint, .placeholder.hint{
+    outline:3px solid #4dd0e1; outline-offset:2px;
+  }
+  .badge{
+    position:absolute; right:-4px; bottom:-4px; z-index:60;
+    min-width:22px; height:22px; padding:0 5px; border-radius:999px;
+    background:#10251b; color:#fff; border:1px solid rgba(255,255,255,.7);
+    font-size:.78rem; font-weight:700; display:flex; align-items:center; justify-content:center;
+    pointer-events:none;
+  }
+  .help{ margin-top:18px; line-height:1.55; color:#dcefe2; font-size:.95rem; }
+  .help h2{ font-size:1.05rem; margin:0 0 6px; color:#fff; }
+  .help ul{ margin:0; padding-left:1.2em; }
+  @media (max-width:430px){
+    h1{ font-size:1.3rem; }
+    button.ctl{ padding:9px 11px; }
+    .stats{ font-size:.9rem; gap:6px 12px; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <div class="topbar">
+    <a class="menu-link" href="index.html">← kukamami</a>
+    <h1>♠ Pasjans</h1>
+  </div>
+
+  <div class="controls">
+    <button class="ctl" id="newBtn" type="button">Nowa gra</button>
+    <button class="ctl" id="undoBtn" type="button">↩ Cofnij</button>
+    <button class="ctl" id="hintBtn" type="button">💡 Podpowiedź</button>
+    <span class="draw-label" id="drawLabel">Dobieranie:</span>
+    <button class="ctl" id="draw1Btn" type="button" aria-pressed="true" aria-labelledby="drawLabel draw1Btn">po 1</button>
+    <button class="ctl" id="draw3Btn" type="button" aria-pressed="false" aria-labelledby="drawLabel draw3Btn">po 3</button>
+    <button class="ctl" id="autoBtn" type="button" hidden>✨ Automatycznie dokończ</button>
+  </div>
+
+  <div class="stats" aria-label="Statystyki gry">
+    <span>Ruchy: <b id="movesStat">0</b></span>
+    <span>Czas: <b id="timeStat">0:00</b></span>
+    <span>Wygrane: <b id="winsStat">0</b></span>
+    <span>Najlepszy czas: <b id="bestStat">—</b></span>
+  </div>
+
+  <p id="message" aria-live="polite"></p>
+  <div id="winBanner" role="status">🎉 Wygrana! Wszystkie karty trafiły na stosy końcowe.</div>
+
+  <div class="board" id="board">
+    <div class="top-row" id="topRow"></div>
+    <div class="tableau" id="tableauRow"></div>
+  </div>
+
+  <section class="help">
+    <h2>Jak grać</h2>
+    <ul>
+      <li>Stuknij kartę lub sekwencję kart, a potem stuknij miejsce docelowe. Zielona przerywana ramka pokazuje legalne cele.</li>
+      <li>Stuknij zaznaczoną kartę jeszcze raz, aby przenieść ją na stos końcowy, jeśli to możliwe.</li>
+      <li>W kolumnach układaj karty malejąco, naprzemiennie czerwone i czarne. Na puste miejsce może trafić tylko król (lub sekwencja od króla).</li>
+      <li>Stosy końcowe buduj w jednym kolorze od asa do króla. Stuknij talię, aby dobrać karty; po jej wyczerpaniu stuknij ponownie, aby przejść ją od nowa.</li>
+      <li>Rozpoczęta gra zapisuje się automatycznie na tym urządzeniu.</li>
+    </ul>
+  </section>
+</main>
+
+<script>
+"use strict";
+// LOGIC-START
+// Czysta logika Pasjansa (Klondike) — bez DOM.
+// Karta: { suit: 0..3, rank: 1..13, faceUp: boolean }
+//   suit: 0 = ♠ pik, 1 = ♥ kier, 2 = ♦ karo, 3 = ♣ trefl
+//   rank: 1 = as, 11 = walet, 12 = dama, 13 = król
+// Stan: { stock, waste, foundations: [4 stosy], tableau: [7 kolumn], drawCount, moves }
+//   W każdym stosie ostatnia karta tablicy jest kartą wierzchnią.
+//   Stos końcowy o indeksie i przyjmuje wyłącznie kolor i (as → król).
+var SUITS = ["♠", "♥", "♦", "♣"];
+var SUIT_NAMES = ["pik", "kier", "karo", "trefl"];
+var RANK_LABELS = ["", "A", "2", "3", "4", "5", "6", "7", "8", "9", "10", "W", "D", "K"];
+
+function isRed(card) { return card.suit === 1 || card.suit === 2; }
+function cardName(card) { return RANK_LABELS[card.rank] + SUITS[card.suit]; }
+
+function createDeck() {
+  var deck = [];
+  for (var suit = 0; suit < 4; suit++) {
+    for (var rank = 1; rank <= 13; rank++) {
+      deck.push({ suit: suit, rank: rank, faceUp: false });
+    }
+  }
+  return deck;
+}
+
+function shuffleDeck(deck, rng) {
+  var random = rng || Math.random;
+  for (var i = deck.length - 1; i > 0; i--) {
+    var j = Math.floor(random() * (i + 1));
+    var tmp = deck[i]; deck[i] = deck[j]; deck[j] = tmp;
+  }
+  return deck;
+}
+
+function newGame(drawCount, rng) {
+  var deck = shuffleDeck(createDeck(), rng);
+  var tableau = [[], [], [], [], [], [], []];
+  for (var col = 0; col < 7; col++) {
+    for (var row = 0; row <= col; row++) {
+      var card = deck.pop();
+      card.faceUp = (row === col);
+      tableau[col].push(card);
+    }
+  }
+  deck.forEach(function (c) { c.faceUp = false; });
+  return {
+    stock: deck,
+    waste: [],
+    foundations: [[], [], [], []],
+    tableau: tableau,
+    drawCount: (drawCount === 3 ? 3 : 1),
+    moves: 0
+  };
+}
+
+function topCard(pile) { return pile.length ? pile[pile.length - 1] : null; }
+
+// Czy kartę można położyć na wierzch kolumny (malejąco, naprzemienne kolory;
+// na pustą kolumnę tylko król)?
+function canPlaceOnTableau(card, destPile) {
+  var dest = topCard(destPile);
+  if (!dest) return card.rank === 13;
+  if (!dest.faceUp) return false;
+  return dest.rank === card.rank + 1 && isRed(dest) !== isRed(card);
+}
+
+// Czy kartę można położyć na stos końcowy o indeksie foundationIndex
+// (ten sam kolor co stos, rosnąco od asa)?
+function canPlaceOnFoundation(card, destPile, foundationIndex) {
+  if (typeof foundationIndex === "number" && card.suit !== foundationIndex) return false;
+  var dest = topCard(destPile);
+  if (!dest) return card.rank === 1;
+  return dest.suit === card.suit && card.rank === dest.rank + 1;
+}
+
+// Czy karty tworzą poprawną sekwencję do przeniesienia razem
+// (wszystkie odkryte, malejąco, naprzemienne kolory)?
+function isValidSequence(cards) {
+  if (!cards.length) return false;
+  for (var i = 0; i < cards.length; i++) {
+    if (!cards[i].faceUp) return false;
+    if (i > 0) {
+      var prev = cards[i - 1], cur = cards[i];
+      if (prev.rank !== cur.rank + 1) return false;
+      if (isRed(prev) === isRed(cur)) return false;
+    }
+  }
+  return true;
+}
+
+function pileOf(state, ref) {
+  if (ref.type === "waste") return state.waste;
+  if (ref.type === "foundation") return state.foundations[ref.pile];
+  if (ref.type === "tableau") return state.tableau[ref.pile];
+  return null;
+}
+
+// Karty, które zostaną przeniesione ze źródła {type, pile, index} albo null,
+// jeśli źródła nie można ruszyć. Z talii/stosu końcowego tylko wierzchnia karta,
+// z kolumny sekwencja od wskazanej karty do wierzchu.
+function movingCards(state, from) {
+  var pile = pileOf(state, from);
+  if (!pile || !pile.length) return null;
+  if (from.type === "tableau") {
+    var index = (typeof from.index === "number") ? from.index : pile.length - 1;
+    if (index < 0 || index >= pile.length) return null;
+    var cards = pile.slice(index);
+    return isValidSequence(cards) ? cards : null;
+  }
+  var top = topCard(pile);
+  return (top && top.faceUp) ? [top] : null;
+}
+
+// Czy ruch ze źródła {type, pile, index} na cel {type: "tableau"|"foundation", pile}
+// jest legalny? (Bez zmiany stanu.)
+function isLegalMove(state, from, to) {
+  if (!from || !to) return false;
+  if (from.type === to.type && from.pile === to.pile) return false;
+  var cards = movingCards(state, from);
+  if (!cards) return false;
+  if (to.type === "tableau") {
+    if (to.pile < 0 || to.pile > 6) return false;
+    return canPlaceOnTableau(cards[0], state.tableau[to.pile]);
+  }
+  if (to.type === "foundation") {
+    if (cards.length !== 1) return false;
+    if (to.pile < 0 || to.pile > 3) return false;
+    return canPlaceOnFoundation(cards[0], state.foundations[to.pile], to.pile);
+  }
+  return false;
+}
+
+// Wykonuje ruch, jeśli legalny. Odkrywa odsłoniętą kartę w kolumnie źródłowej.
+// Zwraca true przy powodzeniu.
+function tryMove(state, from, to) {
+  if (!isLegalMove(state, from, to)) return false;
+  var cards = movingCards(state, from);
+  var sourcePile = pileOf(state, from);
+  sourcePile.splice(sourcePile.length - cards.length, cards.length);
+  var destPile = pileOf(state, to);
+  cards.forEach(function (c) { c.faceUp = true; destPile.push(c); });
+  if (from.type === "tableau") {
+    var exposed = topCard(sourcePile);
+    if (exposed && !exposed.faceUp) exposed.faceUp = true;
+  }
+  state.moves++;
+  return true;
+}
+
+// Indeks stosu końcowego, na który karta może trafić, albo -1.
+function foundationIndexFor(state, card) {
+  return canPlaceOnFoundation(card, state.foundations[card.suit], card.suit) ? card.suit : -1;
+}
+
+// Przenosi wierzchnią kartę źródła na właściwy stos końcowy, jeśli to możliwe.
+function moveToFoundation(state, from) {
+  var cards = movingCards(state, from);
+  if (!cards || cards.length !== 1) return false;
+  var idx = foundationIndexFor(state, cards[0]);
+  if (idx < 0) return false;
+  return tryMove(state, from, { type: "foundation", pile: idx });
+}
+
+// Dobieranie z talii (po 1 lub po 3). Po wyczerpaniu talii kolejne dobranie
+// odwraca stos kart dobranych z powrotem na talię (ponowne przejście).
+// Zwraca true, jeśli coś się wydarzyło.
+function drawFromStock(state) {
+  if (state.stock.length) {
+    var count = Math.min(state.drawCount === 3 ? 3 : 1, state.stock.length);
+    for (var i = 0; i < count; i++) {
+      var card = state.stock.pop();
+      card.faceUp = true;
+      state.waste.push(card);
+    }
+    state.moves++;
+    return true;
+  }
+  if (state.waste.length) {
+    state.stock = state.waste.slice().reverse();
+    state.stock.forEach(function (c) { c.faceUp = false; });
+    state.waste = [];
+    state.moves++;
+    return true;
+  }
+  return false;
+}
+
+function isWon(state) {
+  return state.foundations.reduce(function (sum, pile) { return sum + pile.length; }, 0) === 52;
+}
+
+// Automatyczne dokończenie ma sens, gdy talia jest pusta i wszystkie karty
+// w kolumnach są odkryte.
+function canAutoFinish(state) {
+  if (state.stock.length) return false;
+  if (isWon(state)) return false;
+  return state.tableau.every(function (col) {
+    return col.every(function (c) { return c.faceUp; });
+  });
+}
+
+// Jeden krok automatycznego dokończenia: wierzchnia karta na stos końcowy.
+function autoFinishStep(state) {
+  if (state.waste.length && moveToFoundation(state, { type: "waste", pile: 0 })) return true;
+  for (var col = 0; col < 7; col++) {
+    if (state.tableau[col].length &&
+        moveToFoundation(state, { type: "tableau", pile: col })) return true;
+  }
+  return false;
+}
+
+function describeMove(state, from, to) {
+  var cards = movingCards(state, from);
+  var what = cards && cards.length > 1
+    ? "sekwencję od " + cardName(cards[0])
+    : "kartę " + (cards ? cardName(cards[0]) : "");
+  if (to.type === "foundation") {
+    return "Przenieś " + what + " na stos końcowy " + SUITS[to.pile] + ".";
+  }
+  var dest = topCard(state.tableau[to.pile]);
+  return dest
+    ? "Przenieś " + what + " na " + cardName(dest) + " w kolumnie " + (to.pile + 1) + "."
+    : "Przenieś " + what + " na puste miejsce w kolumnie " + (to.pile + 1) + ".";
+}
+
+// Podpowiedź: { from, to, text } albo { draw: true, text }, albo null.
+function findHint(state) {
+  var col, i, from, to;
+  // 1) Na stos końcowy: z kart dobranych i z kolumn.
+  if (state.waste.length) {
+    from = { type: "waste", pile: 0, index: state.waste.length - 1 };
+    i = foundationIndexFor(state, topCard(state.waste));
+    if (i >= 0) { to = { type: "foundation", pile: i }; return { from: from, to: to, text: describeMove(state, from, to) }; }
+  }
+  for (col = 0; col < 7; col++) {
+    var top = topCard(state.tableau[col]);
+    if (top && top.faceUp) {
+      i = foundationIndexFor(state, top);
+      if (i >= 0) {
+        from = { type: "tableau", pile: col, index: state.tableau[col].length - 1 };
+        to = { type: "foundation", pile: i };
+        return { from: from, to: to, text: describeMove(state, from, to) };
+      }
+    }
+  }
+  // 2) Ruchy w kolumnach odsłaniające zakrytą kartę, potem pozostałe ruchy kolumn.
+  var pass;
+  for (pass = 0; pass < 2; pass++) {
+    for (col = 0; col < 7; col++) {
+      var pile = state.tableau[col];
+      for (i = 0; i < pile.length; i++) {
+        if (!pile[i].faceUp) continue;
+        var reveals = i > 0 && !pile[i - 1].faceUp;
+        if (pass === 0 && !reveals) continue;
+        if (pass === 1 && reveals) continue;
+        from = { type: "tableau", pile: col, index: i };
+        if (!movingCards(state, from)) continue;
+        for (var dest = 0; dest < 7; dest++) {
+          if (dest === col) continue;
+          // Przeniesienie całej kolumny od króla na inne puste miejsce nic nie daje.
+          if (i === 0 && !state.tableau[dest].length) continue;
+          to = { type: "tableau", pile: dest };
+          if (isLegalMove(state, from, to)) {
+            return { from: from, to: to, text: describeMove(state, from, to) };
+          }
+        }
+      }
+    }
+    // W drugim przebiegu także: karta dobrana na kolumnę.
+    if (pass === 1 && state.waste.length) {
+      from = { type: "waste", pile: 0, index: state.waste.length - 1 };
+      for (var d2 = 0; d2 < 7; d2++) {
+        to = { type: "tableau", pile: d2 };
+        if (isLegalMove(state, from, to)) {
+          return { from: from, to: to, text: describeMove(state, from, to) };
+        }
+      }
+    }
+  }
+  // 3) Ze stosu końcowego z powrotem na kolumnę (czasem odblokowuje grę).
+  for (i = 0; i < 4; i++) {
+    if (!state.foundations[i].length) continue;
+    from = { type: "foundation", pile: i, index: state.foundations[i].length - 1 };
+    for (col = 0; col < 7; col++) {
+      to = { type: "tableau", pile: col };
+      if (isLegalMove(state, from, to)) {
+        return { from: from, to: to, text: describeMove(state, from, to) };
+      }
+    }
+  }
+  // 4) Dobieranie / ponowne przejście talii.
+  if (state.stock.length) {
+    return { draw: true, text: "Dobierz kartę" + (state.drawCount === 3 ? " (po 3)" : "") + " z talii." };
+  }
+  if (state.waste.length) {
+    return { draw: true, text: "Talia jest pusta — stuknij ją, aby przejść karty od nowa." };
+  }
+  return null;
+}
+// LOGIC-END
+
+// ---------- Interfejs ----------
+var STAN_KEY = "gry-pasjans-stan";
+var REKORD_KEY = "gry-pasjans-rekord";
+var WYGRANE_KEY = "gry-pasjans-wygrane";
+
+var state = null;
+var selection = null;      // {type, pile, index}
+var undoStack = [];
+var hintMark = null;       // {from, to} albo {draw:true}
+var hintTimer = null;
+var elapsedBase = 0;       // sekundy naliczone poza bieżącym pomiarem
+var runningSince = null;   // znacznik czasu startu bieżącego pomiaru
+var countedWin = false;
+var autoRunning = false;
+var stats = { wygrane: 0, najlepszyCzasSekundy: null, najlepszaLiczbaRuchow: null };
+
+var els = {};
+["topRow", "tableauRow", "message", "winBanner", "movesStat", "timeStat",
+ "winsStat", "bestStat", "newBtn", "undoBtn", "hintBtn", "draw1Btn", "draw3Btn", "autoBtn"]
+ .forEach(function (id) { els[id] = document.getElementById(id); });
+
+function formatTime(totalSeconds) {
+  var s = Math.max(0, Math.floor(totalSeconds));
+  var h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), sec = s % 60;
+  var mm = h ? String(m).padStart(2, "0") : String(m);
+  return (h ? h + ":" : "") + mm + ":" + String(sec).padStart(2, "0");
+}
+function elapsedSeconds() {
+  return elapsedBase + (runningSince ? (Date.now() - runningSince) / 1000 : 0);
+}
+function startTimer() { if (!runningSince && !isWon(state)) runningSince = Date.now(); }
+function freezeTimer() { elapsedBase = elapsedSeconds(); runningSince = null; }
+
+function loadStats() {
+  try {
+    var raw = localStorage.getItem(REKORD_KEY);
+    if (raw) {
+      var parsed = JSON.parse(raw);
+      if (parsed && typeof parsed === "object") {
+        stats.wygrane = Number(parsed.wygrane) || 0;
+        stats.najlepszyCzasSekundy =
+          (typeof parsed.najlepszyCzasSekundy === "number") ? parsed.najlepszyCzasSekundy : null;
+        stats.najlepszaLiczbaRuchow =
+          (typeof parsed.najlepszaLiczbaRuchow === "number") ? parsed.najlepszaLiczbaRuchow : null;
+      }
+    }
+    var winsOnly = parseInt(localStorage.getItem(WYGRANE_KEY), 10);
+    if (!isNaN(winsOnly) && winsOnly > stats.wygrane) stats.wygrane = winsOnly;
+  } catch (e) { /* brak dostępu do localStorage — gra działa bez zapisu */ }
+}
+function saveStats() {
+  try {
+    localStorage.setItem(REKORD_KEY, JSON.stringify(stats));
+    localStorage.setItem(WYGRANE_KEY, String(stats.wygrane));
+  } catch (e) { /* ignoruj */ }
+}
+function saveGame() {
+  try {
+    localStorage.setItem(STAN_KEY, JSON.stringify({
+      wersja: 1,
+      state: state,
+      elapsed: Math.floor(elapsedSeconds()),
+      countedWin: countedWin
+    }));
+  } catch (e) { /* ignoruj */ }
+}
+function validSavedState(s) {
+  if (!s || !Array.isArray(s.stock) || !Array.isArray(s.waste)) return false;
+  if (!Array.isArray(s.foundations) || s.foundations.length !== 4) return false;
+  if (!Array.isArray(s.tableau) || s.tableau.length !== 7) return false;
+  var seen = {}, total = 0, ok = true;
+  [s.stock, s.waste].concat(s.foundations, s.tableau).forEach(function (pile) {
+    if (!Array.isArray(pile)) { ok = false; return; }
+    pile.forEach(function (c) {
+      total++;
+      if (!c || c.suit < 0 || c.suit > 3 || c.rank < 1 || c.rank > 13) { ok = false; return; }
+      var key = c.suit + "-" + c.rank;
+      if (seen[key]) ok = false;
+      seen[key] = true;
+      c.faceUp = !!c.faceUp;
+    });
+  });
+  return ok && total === 52;
+}
+function loadGame() {
+  try {
+    var raw = localStorage.getItem(STAN_KEY);
+    if (!raw) return false;
+    var data = JSON.parse(raw);
+    if (!data || !validSavedState(data.state)) return false;
+    state = data.state;
+    state.drawCount = state.drawCount === 3 ? 3 : 1;
+    state.moves = Number(state.moves) || 0;
+    elapsedBase = Number(data.elapsed) || 0;
+    countedWin = !!data.countedWin;
+    return true;
+  } catch (e) { return false; }
+}
+
+function snapshot() {
+  undoStack.push(JSON.stringify(state));
+  if (undoStack.length > 300) undoStack.shift();
+}
+function setMessage(text) { els.message.textContent = text || ""; }
+
+function legalTargets() {
+  var targets = {};
+  if (!selection) return targets;
+  for (var col = 0; col < 7; col++) {
+    if (isLegalMove(state, selection, { type: "tableau", pile: col })) {
+      targets["tableau-" + col] = true;
+    }
+  }
+  for (var f = 0; f < 4; f++) {
+    if (isLegalMove(state, selection, { type: "foundation", pile: f })) {
+      targets["foundation-" + f] = true;
+    }
+  }
+  return targets;
+}
+function isSelected(type, pile, index) {
+  if (!selection || selection.type !== type || selection.pile !== pile) return false;
+  if (type === "tableau") return index >= selection.index;
+  return index === pileOf(state, selection).length - 1;
+}
+function isHintSource(type, pile, index) {
+  if (!hintMark || !hintMark.from) return false;
+  var f = hintMark.from;
+  if (f.type !== type || f.pile !== pile) return false;
+  return type === "tableau" ? index >= f.index : index === pileOf(state, f).length - 1;
+}
+function isHintTarget(type, pile) {
+  return !!(hintMark && hintMark.to && hintMark.to.type === type && hintMark.to.pile === pile);
+}
+
+function cardElement(card, type, pile, index, opts) {
+  opts = opts || {};
+  var el = document.createElement("div");
+  el.className = "card" + (card.faceUp ? (isRed(card) ? " red" : "") : " back");
+  if (card.faceUp && card.rank >= 11) el.className += " face-card";
+  if (isSelected(type, pile, index)) el.className += " selected";
+  if (opts.legal) el.className += " legal";
+  if (isHintSource(type, pile, index) || (opts.hintTarget)) el.className += " hint";
+  el.dataset.pileType = type;
+  el.dataset.pileIndex = String(pile);
+  el.dataset.cardIndex = String(index);
+  el.setAttribute("role", "button");
+  el.setAttribute("aria-label", card.faceUp
+    ? ("Karta " + RANK_LABELS[card.rank] + " " + SUIT_NAMES[card.suit])
+    : "Karta zakryta");
+  if (card.faceUp) {
+    var label = RANK_LABELS[card.rank], suit = SUITS[card.suit];
+    el.innerHTML =
+      '<span class="corner">' + label + '<span class="suit">' + suit + "</span></span>" +
+      '<span class="center">' + (card.rank >= 11 ? label : suit) + "</span>" +
+      '<span class="corner bottom">' + label + '<span class="suit">' + suit + "</span></span>";
+  }
+  if (opts.top) el.style.top = opts.top;
+  if (opts.left) el.style.left = opts.left;
+  el.style.zIndex = String(opts.zIndex || index + 1);
+  return el;
+}
+function placeholderElement(type, pile, symbol, opts) {
+  opts = opts || {};
+  var el = document.createElement("div");
+  el.className = "placeholder";
+  if (opts.legal) el.className += " legal";
+  if (opts.hint) el.className += " hint";
+  el.dataset.pileType = type;
+  el.dataset.pileIndex = String(pile);
+  el.dataset.cardIndex = "-1";
+  el.setAttribute("role", "button");
+  el.setAttribute("aria-label", opts.label || "Puste miejsce");
+  el.textContent = symbol || "";
+  if (typeof opts.count === "number") {
+    var c = document.createElement("span");
+    c.className = "count";
+    c.textContent = String(opts.count);
+    el.appendChild(c);
+  }
+  return el;
+}
+
+function render() {
+  var targets = legalTargets();
+  els.topRow.innerHTML = "";
+  els.tableauRow.innerHTML = "";
+
+  // Talia
+  var stockPile = document.createElement("div");
+  stockPile.className = "pile";
+  if (state.stock.length) {
+    var stockCard = cardElement(topCard(state.stock), "stock", 0, state.stock.length - 1,
+      { hintTarget: !!(hintMark && hintMark.draw) });
+    stockPile.appendChild(stockCard);
+    var badge = document.createElement("span");
+    badge.className = "badge";
+    badge.textContent = String(state.stock.length);
+    stockPile.appendChild(badge);
+  } else {
+    stockPile.appendChild(placeholderElement("stock", 0, state.waste.length ? "↻" : "", {
+      hint: !!(hintMark && hintMark.draw),
+      label: state.waste.length ? "Przejdź talię od nowa" : "Talia pusta"
+    }));
+  }
+  els.topRow.appendChild(stockPile);
+
+  // Karty dobrane (wachlarz do 3 wierzchnich)
+  var wastePile = document.createElement("div");
+  wastePile.className = "pile";
+  if (state.waste.length) {
+    var shown = state.waste.slice(-3);
+    shown.forEach(function (card, i) {
+      var isTop = i === shown.length - 1;
+      var el = cardElement(card, "waste", 0, state.waste.length - 1, {
+        left: "calc(var(--card-w) * " + (i * 0.20).toFixed(2) + ")",
+        zIndex: i + 1
+      });
+      if (!isTop) el.style.filter = "brightness(.88)";
+      wastePile.appendChild(el);
+    });
+  } else {
+    wastePile.appendChild(placeholderElement("waste", 0, "", { label: "Brak kart dobranych" }));
+  }
+  els.topRow.appendChild(wastePile);
+
+  // Pusta komórka odstępu
+  var spacer = document.createElement("div");
+  spacer.className = "pile";
+  spacer.setAttribute("aria-hidden", "true");
+  els.topRow.appendChild(spacer);
+
+  // Stosy końcowe
+  for (var f = 0; f < 4; f++) {
+    var fp = document.createElement("div");
+    fp.className = "pile";
+    var pile = state.foundations[f];
+    var legalF = !!targets["foundation-" + f];
+    if (pile.length) {
+      fp.appendChild(cardElement(topCard(pile), "foundation", f, pile.length - 1,
+        { legal: legalF, hintTarget: isHintTarget("foundation", f) }));
+    } else {
+      fp.appendChild(placeholderElement("foundation", f, SUITS[f], {
+        legal: legalF, hint: isHintTarget("foundation", f),
+        label: "Stos końcowy " + SUIT_NAMES[f]
+      }));
+    }
+    els.topRow.appendChild(fp);
+  }
+
+  // Kolumny
+  state.tableau.forEach(function (colCards, col) {
+    var column = document.createElement("div");
+    column.className = "column";
+    var legalT = !!targets["tableau-" + col];
+    if (!colCards.length) {
+      column.appendChild(placeholderElement("tableau", col, "K", {
+        legal: legalT, hint: isHintTarget("tableau", col),
+        label: "Pusta kolumna " + (col + 1) + " — tylko król"
+      }));
+    } else {
+      var offsetSteps = []; // kroki w jednostkach --step-up / --step-down
+      var upSteps = 0, downSteps = 0;
+      colCards.forEach(function (card, index) {
+        if (index > 0) {
+          if (colCards[index - 1].faceUp) upSteps++; else downSteps++;
+        }
+        offsetSteps.push({ up: upSteps, down: downSteps });
+        var top = "calc(var(--step-up) * " + upSteps + " + var(--step-down) * " + downSteps + ")";
+        var isTop = index === colCards.length - 1;
+        column.appendChild(cardElement(card, "tableau", col, index, {
+          top: top,
+          legal: legalT && isTop,
+          hintTarget: isHintTarget("tableau", col) && isTop
+        }));
+      });
+      var last = offsetSteps[offsetSteps.length - 1];
+      column.style.height =
+        "calc(var(--card-h) + var(--step-up) * " + last.up +
+        " + var(--step-down) * " + last.down + ")";
+    }
+    els.tableauRow.appendChild(column);
+  });
+
+  els.movesStat.textContent = String(state.moves);
+  els.timeStat.textContent = formatTime(elapsedSeconds());
+  els.winsStat.textContent = String(stats.wygrane);
+  els.bestStat.textContent =
+    stats.najlepszyCzasSekundy === null ? "—" : formatTime(stats.najlepszyCzasSekundy);
+  els.draw1Btn.setAttribute("aria-pressed", state.drawCount === 1 ? "true" : "false");
+  els.draw3Btn.setAttribute("aria-pressed", state.drawCount === 3 ? "true" : "false");
+  els.undoBtn.disabled = !undoStack.length || autoRunning;
+  els.autoBtn.hidden = !canAutoFinish(state) || autoRunning;
+  els.winBanner.className = isWon(state) ? "show" : "";
+  els.winBanner.id = "winBanner";
+}
+
+function afterSuccessfulAction() {
+  selection = null;
+  hintMark = null;
+  startTimer();
+  if (isWon(state)) {
+    freezeTimer();
+    if (!countedWin) {
+      countedWin = true;
+      stats.wygrane++;
+      var t = Math.floor(elapsedSeconds());
+      if (stats.najlepszyCzasSekundy === null || t < stats.najlepszyCzasSekundy) {
+        stats.najlepszyCzasSekundy = t;
+      }
+      if (stats.najlepszaLiczbaRuchow === null || state.moves < stats.najlepszaLiczbaRuchow) {
+        stats.najlepszaLiczbaRuchow = state.moves;
+      }
+      saveStats();
+    }
+    setMessage("Wygrana w " + state.moves + " ruchach, czas " + formatTime(elapsedSeconds()) + ".");
+  }
+  saveGame();
+  render();
+}
+
+function doDraw() {
+  if (autoRunning || isWon(state)) return;
+  if (!state.stock.length && !state.waste.length) {
+    setMessage("Talia i karty dobrane są puste.");
+    return;
+  }
+  var recycling = !state.stock.length;
+  snapshot();
+  if (drawFromStock(state)) {
+    setMessage(recycling ? "Talia przeszła od nowa." : "");
+    afterSuccessfulAction();
+  } else {
+    undoStack.pop();
+  }
+}
+
+function selectAt(type, pile, index) {
+  var ref = { type: type, pile: pile, index: index };
+  if (!movingCards(state, ref)) {
+    setMessage("Tej karty nie można teraz przenieść.");
+    return;
+  }
+  selection = ref;
+  setMessage("");
+  render();
+}
+
+function onTap(type, pile, index) {
+  if (autoRunning) return;
+  if (type === "stock") { doDraw(); return; }
+  if (isWon(state)) return;
+
+  // Jeśli coś jest zaznaczone i stuknięto inny stos — próba ruchu na ten cel.
+  if (selection && (selection.type !== type || selection.pile !== pile)) {
+    if (type === "tableau" || type === "foundation") {
+      var to = { type: type, pile: pile };
+      if (isLegalMove(state, selection, to)) {
+        snapshot();
+        tryMove(state, selection, to);
+        setMessage("");
+        afterSuccessfulAction();
+        return;
+      }
+      // Nielegalny cel: jeśli stuknięto kartę, którą można zaznaczyć, zaznacz ją;
+      // inaczej zostaw zaznaczenie i wyjaśnij.
+      var pileCards = pileOf(state, { type: type, pile: pile });
+      if (index >= 0 && pileCards && pileCards[index] && pileCards[index].faceUp) {
+        selectAt(type, pile, type === "tableau" ? index : pileCards.length - 1);
+      } else {
+        setMessage(type === "foundation"
+          ? "Na stos końcowy trafiają karty w jednym kolorze, od asa w górę."
+          : "Tu nie można położyć zaznaczonych kart (malejąco, naprzemienne kolory; na puste tylko król).");
+        render();
+      }
+      return;
+    }
+    // Stuknięto karty dobrane przy zaznaczeniu skądinąd — przełącz zaznaczenie.
+    if (type === "waste" && state.waste.length) {
+      selectAt("waste", 0, state.waste.length - 1);
+      return;
+    }
+  }
+
+  // Stuknięcie już zaznaczonej karty/sekwencji.
+  if (selection && selection.type === type && selection.pile === pile) {
+    var clickedSelected = type === "tableau"
+      ? index >= selection.index
+      : index === pileOf(state, selection).length - 1;
+    if (clickedSelected) {
+      var cards = movingCards(state, selection);
+      if (cards && cards.length === 1 && type !== "foundation") {
+        var probe = JSON.parse(JSON.stringify(state));
+        if (moveToFoundation(probe, selection)) {
+          snapshot();
+          moveToFoundation(state, selection);
+          setMessage("");
+          afterSuccessfulAction();
+          return;
+        }
+        setMessage("Karty " + cardName(cards[0]) + " nie można jeszcze przenieść na stos końcowy.");
+      }
+      selection = null;
+      render();
+      return;
+    }
+    // Inna karta tej samej kolumny — zaznacz sekwencję od niej.
+    if (type === "tableau" && index >= 0) { selectAt(type, pile, index); return; }
+  }
+
+  // Zwykłe zaznaczenie.
+  if (index < 0) {
+    if (selection) { selection = null; render(); }
+    return;
+  }
+  var cardsInPile = pileOf(state, { type: type, pile: pile });
+  if (!cardsInPile || !cardsInPile[index]) return;
+  if (!cardsInPile[index].faceUp) {
+    setMessage("Ta karta jest zakryta — odkryje się po odsłonięciu.");
+    return;
+  }
+  selectAt(type, pile, type === "tableau" ? index : cardsInPile.length - 1);
+}
+
+document.getElementById("board").addEventListener("click", function (event) {
+  var el = event.target.closest("[data-pile-type]");
+  if (!el) return;
+  onTap(el.dataset.pileType, parseInt(el.dataset.pileIndex, 10),
+        parseInt(el.dataset.cardIndex, 10));
+});
+
+els.newBtn.addEventListener("click", function () {
+  if (autoRunning) return;
+  if (state.moves > 0 && !isWon(state) &&
+      !window.confirm("Rozpocząć nową grę? Bieżąca rozgrywka zostanie porzucona.")) return;
+  state = newGame(state.drawCount);
+  selection = null;
+  undoStack = [];
+  hintMark = null;
+  elapsedBase = 0;
+  runningSince = null;
+  countedWin = false;
+  setMessage("Nowa gra. Powodzenia!");
+  saveGame();
+  render();
+});
+
+els.undoBtn.addEventListener("click", function () {
+  if (autoRunning || !undoStack.length) return;
+  state = JSON.parse(undoStack.pop());
+  selection = null;
+  hintMark = null;
+  if (!isWon(state) && state.moves > 0) startTimer();
+  setMessage("Cofnięto ruch.");
+  saveGame();
+  render();
+});
+
+els.hintBtn.addEventListener("click", function () {
+  if (autoRunning || isWon(state)) return;
+  var hint = findHint(state);
+  if (!hint) {
+    setMessage("Brak podpowiedzi — wygląda na to, że nie ma już ruchów. Cofnij ruch albo rozpocznij nową grę.");
+    return;
+  }
+  hintMark = hint;
+  setMessage("💡 " + hint.text);
+  render();
+  if (hintTimer) clearTimeout(hintTimer);
+  hintTimer = setTimeout(function () { hintMark = null; render(); }, 3000);
+});
+
+function setDrawCount(n) {
+  if (autoRunning || state.drawCount === n) return;
+  state.drawCount = n;
+  setMessage("Dobieranie po " + n + " — obowiązuje od następnego dobrania z talii.");
+  saveGame();
+  render();
+}
+els.draw1Btn.addEventListener("click", function () { setDrawCount(1); });
+els.draw3Btn.addEventListener("click", function () { setDrawCount(3); });
+
+els.autoBtn.addEventListener("click", function () {
+  if (autoRunning || !canAutoFinish(state)) return;
+  snapshot(); // jedno cofnięcie cofa całe automatyczne dokończenie
+  autoRunning = true;
+  selection = null;
+  hintMark = null;
+  setMessage("Automatyczne dokończenie…");
+  render();
+  var step = function () {
+    if (autoFinishStep(state)) {
+      saveGame();
+      render();
+      setTimeout(step, 130);
+    } else {
+      autoRunning = false;
+      if (!isWon(state)) {
+        setMessage("Automatyczne dokończenie zatrzymało się — przenieś kartę ręcznie (np. z kart dobranych na kolumnę) i spróbuj ponownie.");
+        saveGame();
+        render();
+      } else {
+        afterSuccessfulAction();
+      }
+    }
+  };
+  setTimeout(step, 130);
+});
+
+// Zegar + okresowy zapis czasu.
+setInterval(function () {
+  els.timeStat.textContent = formatTime(elapsedSeconds());
+  if (runningSince) saveGame();
+}, 1000);
+document.addEventListener("visibilitychange", function () {
+  if (document.visibilityState === "hidden") saveGame();
+});
+window.addEventListener("beforeunload", saveGame);
+
+// Start: wczytaj zapisaną grę albo rozdaj nową.
+loadStats();
+if (!loadGame()) {
+  state = newGame(1);
+  saveGame();
+} else if (state.moves > 0 && !isWon(state)) {
+  runningSince = Date.now();
+  setMessage("Wczytano zapisaną grę.");
+}
+render();
+</script>
+</body>
+</html>
