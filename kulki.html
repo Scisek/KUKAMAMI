@@ -2,142 +2,191 @@
 <html lang="pl">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, maximum-scale=1, user-scalable=no">
 <title>Kulki — kukamami</title>
 <style>
   :root{
-    --bg:#16202e;
-    --card:#1e2c3f;
-    --card-2:#243650;
-    --text:#eef4fb;
-    --muted:#a9bcd2;
-    --accent:#f5b83d;
-    --accent-dark:#8a5a00;
-    --line:#33465f;
-    --danger:#ff7a72;
+    --bg:#0c1422;
+    --bg2:#08101b;
+    --panel:#162338;
+    --panel2:#1d2d46;
+    --ink:#f3f6fb;
+    --muted:#b7c5d8;
+    --gold:#f0c14d;
+    --gold2:#c9922a;
+    --line:rgba(255,255,255,.12);
+    --felt:#1a2740;
+    --socket:#121c2e;
+    --socket-alt:#152238;
+    --shadow:0 18px 40px rgba(0,0,0,.38);
   }
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
   html{color-scheme:dark}
+  html,body{margin:0;padding:0}
   body{
-    margin:0;
-    min-height:100vh;
-    background:radial-gradient(900px 520px at 50% -120px,#27405f 0,var(--bg) 58%);
-    color:var(--text);
+    min-height:100dvh;
+    background:
+      radial-gradient(900px 480px at 50% -80px,#2a4368 0,transparent 58%),
+      radial-gradient(700px 420px at 80% 110%,#1a2c22 0,transparent 50%),
+      linear-gradient(180deg,var(--bg),var(--bg2));
+    color:var(--ink);
     font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
     touch-action:manipulation;
+    overscroll-behavior:none;
   }
-  .wrap{max-width:640px;margin:0 auto;padding:14px 14px 34px}
-  .topbar{display:flex;align-items:center;justify-content:space-between;gap:12px}
+  .wrap{
+    max-width:560px;margin:0 auto;
+    padding:max(10px,env(safe-area-inset-top)) 10px max(18px,env(safe-area-inset-bottom));
+    min-height:100dvh;display:flex;flex-direction:column;
+  }
+  .topbar{display:flex;align-items:center;justify-content:space-between;gap:10px}
   .menu-link{
-    color:var(--text);text-decoration:none;font-weight:650;
-    background:var(--card);border:1px solid var(--line);border-radius:999px;
-    padding:9px 15px;display:inline-block;
+    color:var(--ink);text-decoration:none;font-weight:700;font-size:.95rem;
+    background:var(--panel);border:1px solid var(--line);border-radius:999px;
+    padding:8px 14px;display:inline-flex;align-items:center;min-height:40px;
   }
   .menu-link:active{transform:scale(.97)}
-  header{text-align:center;margin:16px 0 14px}
-  h1{margin:0;font-size:clamp(2rem,9vw,3rem);letter-spacing:.01em}
-  .subtitle{margin:6px 0 0;color:var(--muted);font-size:.98rem;line-height:1.45}
-  .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:9px;margin:14px 0}
-  .stat{
-    background:var(--card);border:1px solid var(--line);border-radius:16px;
-    padding:10px 6px 9px;text-align:center;min-height:74px;
-    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;
+  h1{margin:0;font-size:1.55rem;letter-spacing:.02em;font-weight:800}
+  h1 span{color:var(--gold)}
+  .hud{
+    display:grid;grid-template-columns:1fr 1fr 1.35fr;gap:8px;
+    margin:10px 0 8px;
   }
-  .stat .label{font-size:.72rem;text-transform:uppercase;letter-spacing:.09em;color:var(--muted);font-weight:700}
-  .stat .value{font-size:1.45rem;font-weight:800;line-height:1.1;font-variant-numeric:tabular-nums}
-  .next-balls{display:flex;gap:5px;align-items:center;justify-content:center;min-height:30px}
-  .controls{display:flex;gap:9px;margin:0 0 12px}
+  .stat{
+    background:linear-gradient(180deg,var(--panel2),var(--panel));
+    border:1px solid var(--line);border-radius:16px;
+    padding:8px 8px 7px;text-align:center;min-height:62px;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
+  }
+  .stat .label{font-size:.75rem;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);font-weight:750}
+  .stat .value{font-size:1.35rem;font-weight:800;line-height:1.1;font-variant-numeric:tabular-nums}
+  .next-balls{display:flex;gap:6px;align-items:center;justify-content:center;min-height:30px}
+  .controls{display:flex;gap:8px;margin:0 0 8px}
   button{font:inherit}
   .btn{
     flex:1;border-radius:14px;border:1px solid var(--line);cursor:pointer;
-    padding:13px 10px;font-weight:750;font-size:1rem;
-    background:var(--card-2);color:var(--text);
+    padding:12px 10px;font-weight:750;font-size:1rem;min-height:46px;
+    background:linear-gradient(180deg,var(--panel2),var(--panel));color:var(--ink);
   }
-  .btn.primary{background:var(--accent);border-color:var(--accent);color:#241a02}
+  .btn.primary{background:linear-gradient(180deg,var(--gold),var(--gold2));border-color:#ffe1a0;color:#2b1d04}
   .btn:active:not(:disabled){transform:scale(.98)}
   .btn:disabled{opacity:.42;cursor:default}
-  .btn:focus-visible,.menu-link:focus-visible,.cell:focus-visible{outline:3px solid #7cc4ff;outline-offset:2px}
+  .btn:focus-visible,.menu-link:focus-visible,.cell:focus-visible{outline:3px solid #8fd0ff;outline-offset:2px}
   .board-card{
-    background:var(--card);border:1px solid var(--line);border-radius:22px;
-    padding:clamp(8px,2.4vw,14px);
-    box-shadow:0 18px 44px rgba(0,0,0,.32);
+    background:transparent;
+    border:0;
+    padding:0;
   }
   .board-wrap{position:relative}
   .board{
     display:grid;grid-template-columns:repeat(9,1fr);
-    gap:clamp(3px,1.1vw,6px);
-    width:min(100%,560px);margin:0 auto;
+    gap:clamp(2px,.7vw,5px);
+    width:min(100%, calc(100dvh - 228px), 520px);
+    margin:0 auto;
+    touch-action:none;
+    user-select:none;
+    background:
+      radial-gradient(circle at 50% 0,rgba(255,255,255,.05),transparent 42%),
+      var(--felt);
+    border-radius:16px;padding:6px;
+    box-shadow:inset 0 10px 24px rgba(0,0,0,.28);
   }
   .cell{
-    position:relative;aspect-ratio:1/1;border:0;border-radius:18%;padding:0;cursor:pointer;
-    background:#22334d;display:grid;place-items:center;color:var(--text);
+    position:relative;aspect-ratio:1/1;border:0;border-radius:50%;padding:0;cursor:pointer;
+    background:
+      radial-gradient(circle at 50% 38%,#1c2c46 0,#101a2b 72%);
+    display:grid;place-items:center;color:var(--ink);
+    box-shadow:inset 0 3px 6px rgba(0,0,0,.45), inset 0 -1px 0 rgba(255,255,255,.05);
   }
-  .cell.alt{background:#1d2c43}
+  .cell.alt{background:radial-gradient(circle at 50% 38%,#1a2942 0,#0e1828 72%)}
   .cell.reachable::after{
-    content:"";width:16%;height:16%;border-radius:50%;
-    background:rgba(238,244,251,.30);
+    content:"";width:22%;height:22%;border-radius:50%;
+    background:#f0c14d;
   }
-  .cell.path{background:#3d587d}
-  .cell.selected{box-shadow:inset 0 0 0 3px var(--accent)}
+  .cell.path{box-shadow:inset 0 0 0 2px rgba(240,193,77,.35), inset 0 3px 6px rgba(0,0,0,.45)}
+  .cell.selected{box-shadow:inset 0 0 0 3px var(--gold), inset 0 3px 6px rgba(0,0,0,.35)}
   .ball{
-    width:84%;aspect-ratio:1/1;border-radius:50%;display:grid;place-items:center;
-    font-size:clamp(.62rem,3.4vw,1.05rem);line-height:1;color:rgba(255,255,255,.78);
-    text-shadow:0 1px 2px rgba(0,0,0,.45);
-    box-shadow:inset -5px -7px 10px rgba(0,0,0,.34),inset 4px 5px 8px rgba(255,255,255,.28),0 3px 6px rgba(0,0,0,.38);
-    pointer-events:none;user-select:none;
+    width:86%;aspect-ratio:1/1;border-radius:50%;
+    position:relative;pointer-events:none;user-select:none;
+    box-shadow:
+      inset -7px -10px 14px rgba(0,0,0,.38),
+      inset 5px 6px 10px rgba(255,255,255,.34),
+      0 5px 8px rgba(0,0,0,.38);
   }
-  .ball.c0{background:radial-gradient(circle at 32% 27%,#ffd3cf 0,#ff7a6e 34%,#d92d20 68%,#8f160d 100%)}
-  .ball.c1{background:radial-gradient(circle at 32% 27%,#d3e7ff 0,#6db1ff 34%,#2470e0 68%,#123f85 100%)}
-  .ball.c2{background:radial-gradient(circle at 32% 27%,#d2ffd9 0,#62dd82 34%,#1d9e49 68%,#0d5c28 100%)}
-  .ball.c3{background:radial-gradient(circle at 32% 27%,#fff6c9 0,#ffe066 34%,#eab308 68%,#8a6503 100%);color:rgba(80,55,0,.62);text-shadow:none}
-  .ball.c4{background:radial-gradient(circle at 32% 27%,#f0dcff 0,#c084fc 34%,#9333ea 68%,#581c87 100%)}
-  .ball.c5{background:radial-gradient(circle at 32% 27%,#ffe3c2 0,#ffb066 34%,#f97316 68%,#9a3d05 100%)}
-  .ball.c6{background:radial-gradient(circle at 32% 27%,#c9fff4 0,#4fe0c3 34%,#0ea58a 68%,#065f4e 100%)}
-  .ball.mini{width:27px;height:27px;font-size:.72rem;flex:0 0 auto}
+  .ball::before{
+    content:"";position:absolute;left:18%;top:14%;width:34%;height:24%;
+    border-radius:50%;
+    background:radial-gradient(circle at 40% 40%,rgba(255,255,255,.95),rgba(255,255,255,.08) 70%);
+    filter:blur(.2px);
+  }
+  .ball::after{
+    content:"";position:absolute;right:18%;bottom:16%;width:18%;height:12%;
+    border-radius:50%;background:rgba(255,255,255,.16);
+  }
+  .ball.c0{background:radial-gradient(circle at 32% 28%,#ffd0cb 0,#ff6a5c 32%,#d6281c 66%,#7d120c 100%)}
+  .ball.c1{background:radial-gradient(circle at 32% 28%,#d4e6ff 0,#5aa2ff 32%,#1d63e0 66%,#0d3278 100%)}
+  .ball.c2{background:radial-gradient(circle at 32% 28%,#d4ffd8 0,#4adf72 32%,#14963c 66%,#0a5422 100%)}
+  .ball.c3{background:radial-gradient(circle at 32% 28%,#fff8d0 0,#ffe066 32%,#e0b000 66%,#8a6800 100%)}
+  .ball.c4{background:radial-gradient(circle at 32% 28%,#f3dcff 0,#c98bff 32%,#8d2fe0 66%,#4e1480 100%)}
+  .ball.c5{background:radial-gradient(circle at 32% 28%,#ffe4c4 0,#ffb056 32%,#f07810 66%,#8f3c04 100%)}
+  .ball.c6{background:radial-gradient(circle at 32% 28%,#e8ffff 0,#6aefff 32%,#12b8d4 66%,#086878 100%)}
+  .ball.mini{width:26px;height:26px;flex:0 0 auto}
+  .ball.flyer{
+    position:absolute;width:auto;height:auto;z-index:4;
+    transition:none;will-change:transform,left,top;
+  }
   .cell.selected .ball{animation:bounce .55s ease-in-out infinite alternate}
-  .ball.pop{animation:pop .38s ease-out}
+  .ball.pop{animation:pop .38s cubic-bezier(.2,.8,.2,1)}
+  .ball.clearing{animation:burst .42s ease-in forwards}
   .flash{
-    width:82%;aspect-ratio:1/1;border-radius:50%;pointer-events:none;
-    border:3px solid var(--accent);animation:flash .55s ease-out forwards;
+    width:78%;aspect-ratio:1/1;border-radius:50%;pointer-events:none;
+    border:3px solid var(--gold);animation:flash .5s ease-out forwards;
   }
-  @keyframes bounce{from{transform:translateY(0) scale(1)}to{transform:translateY(-9%) scale(1.06)}}
-  @keyframes pop{0%{transform:scale(.1)}65%{transform:scale(1.16)}100%{transform:scale(1)}}
-  @keyframes flash{0%{transform:scale(.45);opacity:1}100%{transform:scale(1.12);opacity:0}}
+  @keyframes bounce{from{transform:translateY(0) scale(1)}to{transform:translateY(-8%) scale(1.05)}}
+  @keyframes pop{0%{transform:scale(.12);opacity:.2}65%{transform:scale(1.14);opacity:1}100%{transform:scale(1)}}
+  @keyframes burst{0%{transform:scale(1);opacity:1}100%{transform:scale(.15);opacity:0}}
+  @keyframes flash{0%{transform:scale(.45);opacity:1}100%{transform:scale(1.16);opacity:0}}
   @keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
   .board-card.shake{animation:shake .28s ease-in-out 2}
   .message{
-    min-height:1.5em;text-align:center;color:var(--muted);
-    margin:12px 4px 2px;font-size:.98rem;line-height:1.45;
+    min-height:1.45em;text-align:center;color:var(--muted);
+    margin:8px 4px 0;font-size:.95rem;line-height:1.4;
   }
-  .message strong{color:var(--accent)}
+  .message strong{color:var(--gold)}
   .overlay{
     position:absolute;inset:0;display:none;place-items:center;padding:18px;
-    background:rgba(10,17,27,.68);backdrop-filter:blur(3px);border-radius:16px;z-index:3;
+    background:rgba(8,14,24,.7);backdrop-filter:blur(4px);border-radius:16px;z-index:5;
   }
   .overlay.show{display:grid}
   .overlay-box{
-    background:var(--card);border:1px solid var(--line);border-radius:20px;
-    padding:24px 22px;text-align:center;max-width:340px;width:100%;
+    background:var(--panel);border:1px solid var(--line);border-radius:20px;
+    padding:22px 20px;text-align:center;max-width:340px;width:100%;
     box-shadow:0 20px 50px rgba(0,0,0,.45);
   }
-  .overlay-box h2{margin:0 0 8px;font-size:1.7rem}
+  .overlay-box h2{margin:0 0 8px;font-size:1.6rem}
   .overlay-box p{margin:6px 0;color:var(--muted);line-height:1.5}
-  .overlay-box .final{font-size:1.25rem;color:var(--text);font-weight:800}
+  .overlay-box .final{font-size:1.2rem;color:var(--ink);font-weight:800}
   .overlay-box .btn{width:100%;margin-top:14px}
   .help{
-    background:var(--card);border:1px solid var(--line);border-radius:18px;
-    padding:16px 18px;margin-top:14px;color:var(--muted);line-height:1.55;font-size:.95rem;
+    background:var(--panel);border:1px solid var(--line);border-radius:18px;
+    padding:14px 16px;margin-top:12px;color:var(--muted);line-height:1.55;font-size:.92rem;
   }
-  .help h2{color:var(--text);font-size:1.05rem;margin:0 0 8px}
+  .help h2{color:var(--ink);font-size:1.15rem;margin:0 0 8px}
   .help ul{margin:0;padding-left:1.15em}
   .help li{margin:5px 0}
-  .help b{color:var(--text)}
-  @media (max-width:520px){
-    .stats{grid-template-columns:repeat(2,1fr)}
-    .stat{min-height:66px}
+  .help b{color:var(--ink)}
+  @media (max-width:380px){
+    .wrap{padding-left:6px;padding-right:6px}
+    .hud{gap:6px}
+    .stat{min-height:56px;padding:6px 4px}
+    .stat .value{font-size:1.2rem}
+    .ball.mini{width:22px;height:22px}
+    h1{font-size:1.2rem}
+    .board-card{padding:0}
+    .board{padding:4px;gap:2px;width:100%;border-radius:14px}
   }
   @media (prefers-reduced-motion:reduce){
-    .cell.selected .ball,.ball.pop,.flash,.board-card.shake{animation:none}
+    .cell.selected .ball,.ball.pop,.ball.clearing,.flash,.board-card.shake{animation:none}
   }
 </style>
 </head>
@@ -145,18 +194,13 @@
 <div class="wrap">
   <div class="topbar">
     <a class="menu-link" href="index.html">← kukamami</a>
+    <h1><span>Kulki</span></h1>
   </div>
 
-  <header>
-    <h1>🔴 Kulki</h1>
-    <p class="subtitle">Układaj linie z co najmniej pięciu kulek tego samego koloru.</p>
-  </header>
-
-  <section class="stats" aria-label="Stan gry">
+  <section class="hud" aria-label="Stan gry">
     <div class="stat"><span class="label">Punkty</span><span class="value" id="score">0</span></div>
     <div class="stat"><span class="label">Rekord</span><span class="value" id="record">0</span></div>
     <div class="stat"><span class="label">Następne</span><span class="next-balls" id="nextBalls" aria-label="Następne kulki"></span></div>
-    <div class="stat"><span class="label">Wolne pola</span><span class="value" id="freeCells">81</span></div>
   </section>
 
   <div class="controls">
@@ -165,8 +209,9 @@
   </div>
 
   <main class="board-card" id="boardCard">
-    <div class="board-wrap">
+    <div class="board-wrap" id="boardWrap">
       <div class="board" id="board" role="grid" aria-label="Plansza 9 na 9"></div>
+      <span class="ball flyer" id="flyer" hidden></span>
       <div class="overlay" id="gameOverOverlay">
         <div class="overlay-box" role="dialog" aria-labelledby="gameOverTitle">
           <h2 id="gameOverTitle">Koniec gry</h2>
@@ -183,7 +228,7 @@
   <section class="help">
     <h2>Jak grać</h2>
     <ul>
-      <li>Stuknij kulkę, a potem wolne pole. Kulka przejdzie tylko <b>wolną drogą</b> — kropki pokazują pola, do których da się dojść.</li>
+      <li>Stuknij kulkę, a potem wolne pole. Kulka przejdzie tylko <b>wolną drogą</b> — złote kropki pokazują pola, do których da się dojść.</li>
       <li><b>5 lub więcej</b> kulek tego samego koloru w pionie, poziomie albo na skos znika z planszy.</li>
       <li>Punkty: 5 kulek = <b>10 pkt</b>, 6 = 16, 7 = 24, 8 = 34, 9 = 46. Dłuższa linia daje wyraźnie więcej.</li>
       <li>Po ruchu bez zbicia dokładane są <b>3 nowe kulki</b> (ich kolory widać u góry). One też mogą utworzyć linię — wtedy zniknie.</li>
@@ -249,9 +294,6 @@ function randomNext(rng) {
   return Array.from({ length: NEXT_COUNT }, () => randomColor(rng));
 }
 
-// BFS: najkrótsza droga po wolnych polach (4 kierunki).
-// Zwraca listę pól od startu do celu włącznie albo null, gdy droga
-// jest zablokowana, cel zajęty / poza planszą lub na starcie nie ma kulki.
 function findPath(board, from, to) {
   if (!from || !to || !inBounds(board, from.r, from.c) || !inBounds(board, to.r, to.c)) return null;
   if (board[from.r][from.c] === null) return null;
@@ -290,7 +332,6 @@ function findPath(board, from, to) {
   return null;
 }
 
-// Wszystkie wolne pola osiągalne z pola startowego (do podpowiedzi w UI).
 function reachableCells(board, from) {
   if (!from || !inBounds(board, from.r, from.c) || board[from.r][from.c] === null) return [];
   const key = (r, c) => r + "," + c;
@@ -315,8 +356,6 @@ function reachableCells(board, from) {
   return out;
 }
 
-// Linie 5+ w 4 kierunkach: poziom, pion i oba skosy.
-// Zwraca listę linii oraz unikalne pola do usunięcia (przecięcia liczą się raz).
 function findLines(board) {
   const dirs = [[0, 1], [1, 0], [1, 1], [1, -1]];
   const lines = [];
@@ -326,7 +365,6 @@ function findLines(board) {
       const color = board[r][c];
       if (color === null) continue;
       for (const [dr, dc] of dirs) {
-        // Liczymy tylko od początku ciągu, żeby dłuższa linia była jedną linią.
         if (inBounds(board, r - dr, c - dc) && board[r - dr][c - dc] === color) continue;
         const cells = [];
         let nr = r;
@@ -346,7 +384,6 @@ function findLines(board) {
   return { lines, cells: Array.from(cellMap.values()) };
 }
 
-// 5 = 10 pkt, każda kolejna kulka warta coraz więcej: 6=16, 7=24, 8=34, 9=46.
 function scoreForCount(count) {
   if (count < LINE_LENGTH) return 0;
   const extra = count - LINE_LENGTH;
@@ -365,8 +402,6 @@ function clearLines(board) {
   };
 }
 
-// Dokłada kulki o podanych kolorach na losowe wolne pola.
-// Gdy wolnych pól jest mniej niż kulek, dokłada tyle, ile się mieści.
 function placeBalls(board, colors, rng) {
   const rand = rng || Math.random;
   const nextBoard = cloneBoard(board);
@@ -385,7 +420,6 @@ function placeBalls(board, colors, rng) {
 function createNewGame(rng) {
   const rand = rng || Math.random;
   let board = createEmptyBoard();
-  // Plansza startowa nie może od razu zawierać gotowej linii.
   for (let attempt = 0; attempt < 50; attempt++) {
     const colors = Array.from({ length: INITIAL_BALLS }, () => randomColor(rand));
     board = placeBalls(createEmptyBoard(), colors, rand).board;
@@ -395,14 +429,12 @@ function createNewGame(rng) {
   return { board, score: 0, next: randomNext(rand), gameOver: false, moves: 0 };
 }
 
-// Jeden pełny ruch. Nie modyfikuje przekazanego stanu.
-// Po ruchu bez zbicia dokłada zapowiedziane 3 kulki i losuje kolejne;
-// dołożone kulki też mogą utworzyć linię — wtedy znika i daje punkty.
 function applyMove(state, from, to, rng) {
   const rand = rng || Math.random;
   const current = cloneState(state);
   const fail = (reason) => ({
     ok: false, reason, state: current, path: null, removed: [], added: [], pointsGained: 0,
+    spawnedCleared: false,
   });
 
   if (current.gameOver) return fail("game-over");
@@ -424,6 +456,7 @@ function applyMove(state, from, to, rng) {
   let added = [];
   let removed = [];
   let pointsGained = 0;
+  let spawnedCleared = false;
 
   let cleared = clearLines(board);
   if (cleared.removed.length) {
@@ -442,6 +475,7 @@ function applyMove(state, from, to, rng) {
       removed = cleared.removed;
       pointsGained = cleared.points;
       score += pointsGained;
+      spawnedCleared = true;
     }
   }
 
@@ -459,10 +493,10 @@ function applyMove(state, from, to, rng) {
     removed,
     added,
     pointsGained,
+    spawnedCleared,
   };
 }
 
-// Walidacja wczytanego stanu gry; zwraca czysty stan albo null.
 function normalizeState(raw) {
   if (!raw || typeof raw !== "object") return null;
   if (!Array.isArray(raw.board) || raw.board.length !== BOARD_SIZE) return null;
@@ -481,30 +515,31 @@ function normalizeState(raw) {
   if (!raw.next.every((v) => Number.isInteger(v) && v >= 0 && v < COLOR_COUNT)) return null;
   const score = Number.isFinite(raw.score) && raw.score >= 0 ? Math.floor(raw.score) : 0;
   const moves = Number.isInteger(raw.moves) && raw.moves >= 0 ? raw.moves : 0;
+  const cleaned = findLines(board).cells.length ? clearLines(board).board : board;
   return {
-    board,
+    board: cleaned,
     score,
     next: raw.next.slice(),
-    gameOver: !!raw.gameOver || isBoardFull(board),
+    gameOver: !!raw.gameOver || isBoardFull(cleaned),
     moves,
   };
 }
 // LOGIC-END
 
-// ---------- Warstwa UI (DOM + localStorage) ----------
 const RECORD_KEY = "gry-kulki-rekord";
 const STATE_KEY = "gry-kulki-stan";
 const COLOR_NAMES = ["czerwona", "niebieska", "zielona", "żółta", "fioletowa", "pomarańczowa", "turkusowa"];
-const COLOR_SYMBOLS = ["★", "♥", "◆", "▲", "■", "✚", "☾"];
 const UNDO_LIMIT = 30;
+const reduceMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 const els = {
   board: document.getElementById("board"),
+  boardWrap: document.getElementById("boardWrap"),
   boardCard: document.getElementById("boardCard"),
+  flyer: document.getElementById("flyer"),
   score: document.getElementById("score"),
   record: document.getElementById("record"),
   nextBalls: document.getElementById("nextBalls"),
-  freeCells: document.getElementById("freeCells"),
   message: document.getElementById("message"),
   btnNew: document.getElementById("btnNew"),
   btnUndo: document.getElementById("btnUndo"),
@@ -521,6 +556,8 @@ let undoStack = [];
 let animating = false;
 let flashCells = new Set();
 let addedCells = new Set();
+let clearingCells = new Set();
+let hiddenBall = null;
 let effectToken = 0;
 
 function keyOf(r, c) { return r + "," + c; }
@@ -540,6 +577,7 @@ function loadGame() {
       undoStack = Array.isArray(raw.undo)
         ? raw.undo.map(normalizeState).filter(Boolean).slice(-UNDO_LIMIT)
         : [];
+      if (state.score > record) record = state.score;
       return true;
     }
   } catch (e) { /* uszkodzony zapis — zaczynamy od nowa */ }
@@ -566,6 +604,22 @@ function setMessage(html) {
   els.message.innerHTML = html;
 }
 
+function cellEl(r, c) {
+  return els.board.children[r * BOARD_SIZE + c];
+}
+
+function placeFlyerAt(r, c) {
+  const cell = cellEl(r, c);
+  if (!cell) return;
+  const wrap = els.boardWrap.getBoundingClientRect();
+  const box = cell.getBoundingClientRect();
+  const size = box.width * 0.86;
+  els.flyer.style.width = size + "px";
+  els.flyer.style.height = size + "px";
+  els.flyer.style.left = (box.left - wrap.left + (box.width - size) / 2) + "px";
+  els.flyer.style.top = (box.top - wrap.top + (box.height - size) / 2) + "px";
+}
+
 function render(boardOverride, pathTrail) {
   const board = boardOverride || state.board;
   const reachable = (!boardOverride && selected)
@@ -585,10 +639,12 @@ function render(boardOverride, pathTrail) {
       if (trail.has(keyOf(r, c))) cell.classList.add("path");
       else if (value === null && reachable.has(keyOf(r, c))) cell.classList.add("reachable");
 
-      if (value !== null) {
+      const hideHere = hiddenBall && hiddenBall.r === r && hiddenBall.c === c;
+      if (value !== null && !hideHere) {
         const ball = document.createElement("span");
-        ball.className = "ball c" + value + (addedCells.has(keyOf(r, c)) ? " pop" : "");
-        ball.textContent = COLOR_SYMBOLS[value];
+        ball.className = "ball c" + value
+          + (addedCells.has(keyOf(r, c)) ? " pop" : "")
+          + (clearingCells.has(keyOf(r, c)) ? " clearing" : "");
         cell.appendChild(ball);
         cell.setAttribute("aria-label",
           "Wiersz " + (r + 1) + ", kolumna " + (c + 1) + ": " + COLOR_NAMES[value] + " kulka");
@@ -607,20 +663,18 @@ function render(boardOverride, pathTrail) {
 
   els.score.textContent = state.score;
   els.record.textContent = record;
-  els.freeCells.textContent = emptyCells(state.board).length;
   els.nextBalls.innerHTML = "";
   els.nextBalls.setAttribute("aria-label",
     "Następne kulki: " + state.next.map((v) => COLOR_NAMES[v]).join(", "));
   for (const value of state.next) {
     const ball = document.createElement("span");
     ball.className = "ball mini c" + value;
-    ball.textContent = COLOR_SYMBOLS[value];
     els.nextBalls.appendChild(ball);
   }
   els.btnUndo.disabled = animating || undoStack.length === 0;
   els.btnNew.disabled = animating;
 
-  const showOverlay = state.gameOver && !boardOverride;
+  const showOverlay = state.gameOver && !boardOverride && !animating;
   els.overlay.classList.toggle("show", showOverlay);
   if (showOverlay) {
     els.finalScore.textContent = "Wynik: " + state.score + " pkt";
@@ -636,8 +690,45 @@ function clearEffectsSoon() {
     if (token !== effectToken || animating) return;
     flashCells = new Set();
     addedCells = new Set();
+    clearingCells = new Set();
     render();
   }, 650);
+}
+
+async function animateAlongPath(path, color) {
+  if (reduceMotion || path.length < 2) return;
+  hiddenBall = { r: path[0].r, c: path[0].c };
+  render();
+  els.flyer.hidden = false;
+  els.flyer.className = "ball flyer c" + color;
+  placeFlyerAt(path[0].r, path[0].c);
+  const stepMs = path.length > 14 ? 42 : 68;
+  for (let i = 1; i < path.length; i++) {
+    const from = path[i - 1];
+    const to = path[i];
+    const start = performance.now();
+    const wrap = els.boardWrap.getBoundingClientRect();
+    const a = cellEl(from.r, from.c).getBoundingClientRect();
+    const b = cellEl(to.r, to.c).getBoundingClientRect();
+    const size = a.width * 0.86;
+    const ax = a.left - wrap.left + (a.width - size) / 2;
+    const ay = a.top - wrap.top + (a.height - size) / 2;
+    const bx = b.left - wrap.left + (b.width - size) / 2;
+    const by = b.top - wrap.top + (b.height - size) / 2;
+    await new Promise((resolve) => {
+      function frame(now) {
+        const t = Math.min(1, (now - start) / stepMs);
+        const e = 1 - Math.pow(1 - t, 3);
+        els.flyer.style.left = (ax + (bx - ax) * e) + "px";
+        els.flyer.style.top = (ay + (by - ay) * e) + "px";
+        if (t < 1) requestAnimationFrame(frame);
+        else resolve();
+      }
+      requestAnimationFrame(frame);
+    });
+  }
+  els.flyer.hidden = true;
+  hiddenBall = null;
 }
 
 async function attemptMove(from, to) {
@@ -653,39 +744,61 @@ async function attemptMove(from, to) {
   animating = true;
   flashCells = new Set();
   addedCells = new Set();
+  clearingCells = new Set();
   const snapshot = cloneState(state);
   const color = state.board[from.r][from.c];
   render();
+  await animateAlongPath(path, color);
 
-  // Animacja przejścia kulki wzdłuż znalezionej ścieżki.
-  const trail = new Set();
-  for (let i = 1; i < path.length; i++) {
-    const temp = cloneBoard(state.board);
-    temp[from.r][from.c] = null;
-    temp[path[i].r][path[i].c] = color;
-    trail.add(keyOf(path[i - 1].r, path[i - 1].c));
-    render(temp, trail);
-    await sleep(path.length > 14 ? 38 : 62);
+  const previewBoard = cloneBoard(state.board);
+  previewBoard[to.r][to.c] = color;
+  previewBoard[from.r][from.c] = null;
+  const afterMoveClear = clearLines(previewBoard);
+
+  if (afterMoveClear.removed.length && !reduceMotion) {
+    clearingCells = new Set(afterMoveClear.removed.map((cell) => keyOf(cell.r, cell.c)));
+    render(previewBoard);
+    await sleep(420);
   }
 
   const result = applyMove(state, from, to);
-  animating = false;
   if (!result.ok) {
+    animating = false;
+    hiddenBall = null;
+    els.flyer.hidden = true;
     selected = null;
     render();
     return;
   }
 
+  if (!afterMoveClear.removed.length && result.added.length && !reduceMotion) {
+    const spawnedBoard = cloneBoard(previewBoard);
+    for (const ball of result.added) spawnedBoard[ball.r][ball.c] = ball.color;
+    addedCells = new Set(result.added.map((cell) => keyOf(cell.r, cell.c)));
+    render(spawnedBoard);
+    await sleep(380);
+    if (result.removed.length) {
+      clearingCells = new Set(result.removed.map((cell) => keyOf(cell.r, cell.c)));
+      addedCells = new Set();
+      render(spawnedBoard);
+      await sleep(420);
+    }
+  }
+
+  animating = false;
   undoStack.push(snapshot);
   if (undoStack.length > UNDO_LIMIT) undoStack.shift();
   state = result.state;
   selected = null;
+  hiddenBall = null;
+  els.flyer.hidden = true;
   flashCells = new Set(result.removed.map((cell) => keyOf(cell.r, cell.c)));
   addedCells = new Set(
     result.added
       .filter((cell) => state.board[cell.r][cell.c] !== null)
       .map((cell) => keyOf(cell.r, cell.c))
   );
+  clearingCells = new Set();
   if (state.score > record) record = state.score;
   saveGame();
   render();
@@ -693,8 +806,12 @@ async function attemptMove(from, to) {
 
   if (state.gameOver) {
     setMessage("Koniec gry! Wynik: <strong>" + state.score + " pkt</strong>. Możesz cofnąć ruch albo zagrać ponownie.");
+  } else if (result.spawnedCleared) {
+    setMessage("Nowe kulki ułożyły linię! <strong>+" + result.pointsGained + " pkt</strong>.");
   } else if (result.pointsGained > 0) {
     setMessage("Linia zbita! <strong>+" + result.pointsGained + " pkt</strong> — bez dokładania nowych kulek.");
+  } else if (result.added.length < NEXT_COUNT) {
+    setMessage("Dołożono " + result.added.length + " kulki. Stuknij kulkę, którą chcesz przesunąć.");
   } else {
     setMessage("Dołożono 3 kulki. Stuknij kulkę, którą chcesz przesunąć.");
   }
@@ -736,6 +853,9 @@ function startNewGame(askFirst) {
   selected = null;
   flashCells = new Set();
   addedCells = new Set();
+  clearingCells = new Set();
+  hiddenBall = null;
+  els.flyer.hidden = true;
   saveGame();
   render();
   setMessage("Nowa gra. Stuknij kulkę, którą chcesz przesunąć.");
@@ -749,9 +869,16 @@ els.btnUndo.addEventListener("click", () => {
   selected = null;
   flashCells = new Set();
   addedCells = new Set();
+  clearingCells = new Set();
+  hiddenBall = null;
+  els.flyer.hidden = true;
   saveGame();
   render();
   setMessage("Cofnięto ostatni ruch.");
+});
+
+window.addEventListener("resize", () => {
+  if (!animating) render();
 });
 
 const restoredGame = loadGame();
